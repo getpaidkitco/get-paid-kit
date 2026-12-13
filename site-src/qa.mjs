@@ -241,7 +241,7 @@ for (const f of textFiles) {
 }
 for (const [f, re] of [["sitemap.xml", /<loc>([^<]+)<\/loc>/g], ["llms.txt", /\]\((https?:[^)]+)\)/g], ["robots.txt", /Sitemap: (\S+)/g]]) {
   const t = fs.readFileSync(ROOT + f, "utf8"); let c = 0;
-  for (const m of t.matchAll(re)) { c++; if (!m[1].startsWith(ORIGIN + "/") && !(f === "llms.txt" && /^https:\/\/noeno17\.gumroad\.com\/l\/jeedew\?/.test(m[1]))) fail(f, "URL not on " + ORIGIN + ": " + m[1]); }
+  for (const m of t.matchAll(re)) { c++; if (!m[1].startsWith(ORIGIN + "/") && !(f === "llms.txt" && /^https:\/\/getpaidkitco\.gumroad\.com\/l\/jeedew\?/.test(m[1]))) fail(f, "URL not on " + ORIGIN + ": " + m[1]); }
   if (!c) fail(f, "no site URLs found to check");
 }
 

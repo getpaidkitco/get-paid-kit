@@ -32,7 +32,7 @@ function utm(medium, slug, content) {
 export function productUrl(key, store, medium, slug, content) {
   const p = P[key];
   if (!p) throw new Error("unknown product " + key);
-  if (store === "gumroad") { if (!p.gumroad) throw new Error("no Gumroad page for " + key); return "https://noeno17.gumroad.com/l/" + p.gumroad + "?" + utm(medium, slug, content); }
+  if (store === "gumroad") { if (!p.gumroad) throw new Error("no Gumroad page for " + key); return "https://getpaidkitco.gumroad.com/l/" + p.gumroad + "?" + utm(medium, slug, content); }
   return "https://www.etsy.com/listing/" + p.etsyId + "?" + utm(medium, slug, content);
 }
 function etsyListing(key) { return "https://www.etsy.com/listing/" + P[key].etsyId; }
