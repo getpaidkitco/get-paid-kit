@@ -24,26 +24,31 @@ const pinsTouched = execSync("git -C " + JSON.stringify(ROOT) + " diff --name-on
 if (pinsTouched.length) fail("pins/", "files under pins/ changed: " + pinsTouched.join(", "));
 const textFiles = uniq.filter((f) => /\.(html|js|mjs|css|json|txt|xml|md)$/.test(f) && fs.existsSync(ROOT + f));
 
-// 2. Banned terms (growth/site-seo/banned-terms.txt, copied to site-src/banned-terms.txt) plus "Sheets"
-const banned = fs.readFileSync(ROOT + "site-src/banned-terms.txt", "utf8").split("\n").map((l) => l.trim().toLowerCase()).filter((l) => l && !l.startsWith("#"));
-if (!banned.includes("sheets")) banned.push("sheets");
-// Private terms live outside the repo and are never committed. Used when the file exists; QA still runs without it.
-const PRIVATE = process.env.GPK_PRIVATE_TERMS || "/workspace/digital-products/growth/site-seo/banned-terms-private.txt";
-let privateCount = 0;
-if (fs.existsSync(PRIVATE)) {
-  const priv = fs.readFileSync(PRIVATE, "utf8").split("\n").map((l) => l.trim().toLowerCase()).filter((l) => l && !l.startsWith("#"));
-  banned.push(...priv); privateCount = priv.length;
-  // The published banned-terms file must not contain any private term.
-  const pub = fs.readFileSync(ROOT + "site-src/banned-terms.txt", "utf8").toLowerCase();
-  for (const t of priv) if (pub.includes(t)) fail("site-src/banned-terms.txt", "contains a private term (line withheld); keep private terms outside the repo");
+// 2. Banned terms. Built-in public terms always apply. The full list lives outside the repo and is never committed:
+// /workspace/digital-products/private/banned-terms.txt (override with GPK_BANNED_TERMS). QA still runs when it is absent.
+const BUILTIN = ["google sheets", "sheets", "numbers app", "libreoffice", "lawyer-reviewed", "lawyer reviewed", "attorney-reviewed", "the get paid system"];
+const LIST = process.env.GPK_BANNED_TERMS || "/workspace/digital-products/private/banned-terms.txt";
+const banned = [...BUILTIN];
+let listLoaded = false, privateCount = 0;
+if (fs.existsSync(LIST)) {
+  listLoaded = true;
+  for (const t of fs.readFileSync(LIST, "utf8").split("\n").map((l) => l.trim().toLowerCase()).filter((l) => l && !l.startsWith("#"))) if (!banned.includes(t)) { banned.push(t); privateCount++; }
+}
+if (fs.existsSync(ROOT + "site-src/banned-terms.txt")) fail("site-src/banned-terms.txt", "must not be in the repo; keep the list outside it");
+if (listLoaded) {
+  // Neither this script nor the published workflow may contain a private term (line withheld).
+  for (const f of ["site-src/qa.mjs", ".github/workflows/pages.yml"]) {
+    const t = fs.readFileSync(ROOT + f, "utf8").toLowerCase();
+    for (const term of banned.slice(BUILTIN.length)) if (t.includes(term)) fail(f, "contains a private banned term");
+  }
 }
 let bannedHits = 0;
 for (const f of textFiles) {
-  if (f === "site-src/banned-terms.txt" || f === "site-src/qa.mjs") continue;
+  if (f === "site-src/qa.mjs") continue;
   const lines = fs.readFileSync(ROOT + f, "utf8").split("\n");
   lines.forEach((line, i) => { const low = line.toLowerCase(); for (const t of banned) if (low.includes(t)) { bannedHits++; fail(f + ":" + (i + 1), 'banned term "' + t + '"'); } });
 }
-info.push("banned-term scan: " + textFiles.length + " new/changed text files, " + banned.length + " terms (" + privateCount + " private, " + (privateCount ? "private list loaded" : "private list NOT found, public terms only") + "), " + bannedHits + " hits");
+info.push("banned-term scan: " + textFiles.length + " new/changed text files, " + banned.length + " terms (" + (listLoaded ? "external list loaded: " + privateCount + " extra" : "external list NOT found, built-in terms only") + "), " + bannedHits + " hits");
 
 // 2b. No crossed-out or reference prices anywhere on the site
 for (const f of textFiles) {
