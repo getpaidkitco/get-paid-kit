@@ -270,6 +270,47 @@ for (const [f, re] of [["sitemap.xml", /<loc>([^<]+)<\/loc>/g], ["llms.txt", /\]
 }
 
 
+// 4e. Follow-up fixes: per-page sitemap lastmod (F13), heading order on tools (F11), "Not tax advice" and "Last checked" on the rate/tax tools (F10, F12)
+{
+  const sm2 = fs.readFileSync(ROOT + "sitemap.xml", "utf8");
+  const srcOf = {};
+  for (const f of fs.readdirSync(ROOT + "site-src/content/").filter((x) => x.endsWith(".html"))) {
+    const raw = fs.readFileSync(ROOT + "site-src/content/" + f, "utf8");
+    const meta = JSON.parse(/^<!--meta\s*([\s\S]*?)-->/.exec(raw)[1]);
+    srcOf[meta.path] = meta;
+  }
+  const bsrc = fs.readFileSync(ROOT + "site-src/build.mjs", "utf8");
+  const homeMod = (/HOME_MODIFIED: "(\d{4}-\d{2}-\d{2})"/.exec(bsrc) || [])[1];
+  let seen = 0;
+  for (const m of sm2.matchAll(/<loc>([^<]+)<\/loc><lastmod>([^<]*)<\/lastmod>/g)) {
+    seen++;
+    const p = m[1].replace(ORIGIN + BASE, "");
+    const want = p === "/" ? homeMod : (srcOf[p] || {}).modified;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(m[2])) fail("sitemap.xml", "lastmod missing or not YYYY-MM-DD for " + p);
+    else if (!want) fail("sitemap.xml", "no per-page modified date recorded for " + p);
+    else if (m[2] !== want) fail("sitemap.xml", "lastmod " + m[2] + " for " + p + " differs from its modified date " + want);
+  }
+  if (seen !== [...sm2.matchAll(/<loc>/g)].length) fail("sitemap.xml", "some URLs have no lastmod");
+}
+for (const f of ["tools/late-invoice-email-generator/index.html", "tools/freelance-hourly-rate-calculator/index.html", "tools/invoice-due-date-calculator/index.html", "tools/freelance-tax-set-aside-calculator/index.html"]) {
+  if (!fs.existsSync(ROOT + f)) continue;
+  const main = (/<main[\s\S]*?<\/main>/.exec(fs.readFileSync(ROOT + f, "utf8")) || [""])[0];
+  const levels = [...main.matchAll(/<h([1-6])[\s>]/g)].map((m) => +m[1]);
+  for (let i = 1; i < levels.length; i++) if (levels[i] > levels[i - 1] + 1) { fail(f, "heading level jumps from h" + levels[i - 1] + " to h" + levels[i]); break; }
+}
+{
+  const t2 = fs.existsSync(ROOT + "tools/freelance-hourly-rate-calculator/index.html") ? fs.readFileSync(ROOT + "tools/freelance-hourly-rate-calculator/index.html", "utf8") : "";
+  const g2 = fs.existsSync(ROOT + "guides/freelance-hourly-rate/index.html") ? fs.readFileSync(ROOT + "guides/freelance-hourly-rate/index.html", "utf8") : "";
+  if (t2 && !t2.includes("Your own number. Not tax advice; ask a tax professional.")) fail("tools/freelance-hourly-rate-calculator/index.html", "F10: tax set-aside hint lacks \"Not tax advice\"");
+  if (g2 && !/tax set-aside guide<\/a> shows how to find it\. Not tax advice\./.test(g2)) fail("guides/freelance-hourly-rate/index.html", "F10: lacks \"Not tax advice\" after the tax set-aside guide link");
+  for (const f of ["tools/freelance-hourly-rate-calculator/index.html", "tools/freelance-tax-set-aside-calculator/index.html"]) {
+    if (!fs.existsSync(ROOT + f)) continue;
+    const h = fs.readFileSync(ROOT + f, "utf8");
+    const top = h.split("</h1>")[1] || "";
+    if (!/^[\s\S]{0,1200}?<p class="meta">By Get Paid Kit\. Last checked: [A-Z][a-z]+ \d{1,2}, \d{4}\.<\/p>/.test(top)) fail(f, "F12: no visible \"Last checked\" line near the top");
+  }
+}
+
 // 5. Tool acceptance tests
 try { const out = execSync("node " + JSON.stringify(ROOT + "site-src/test-tools.mjs"), { encoding: "utf8" }); info.push("tool tests: " + out.trim().split("\n").pop()); }
 catch (e) { fail("site-src/test-tools.mjs", "tool tests failed\n" + (e.stdout || "")); }

@@ -10,7 +10,8 @@ export const CONFIG = {
   BASE_PATH: "",
   // GoatCounter site code from Ops. Empty = no analytics script is added (click attributes stay in place).
   GOATCOUNTER_CODE: "getpaidkit",
-  CONTENT_DATE: "2026-12-13"
+  CONTENT_DATE: "2026-12-13",
+  HOME_MODIFIED: "2026-12-13" // sitemap lastmod for the home page; update only when the home content changes
 };
 export const INDEXNOW_KEY = "fd59d3b522a91d003383c25004091ce5";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -208,8 +209,14 @@ const pages = loadPages().sort((x, y) => (x.order || 99) - (y.order || 99));
 for (const p of pages) write(out(p.path), render(p));
 patchHome(pages);
 const indexable = ["/", ...pages.filter((p) => !p.noindex).map((p) => p.path)];
+// F13: each sitemap URL carries its own lastmod: the page's "modified" field (set only when its main content changes).
+function lastmodOf(p) {
+  const d = p === "/" ? CONFIG.HOME_MODIFIED : (pages.find((x) => x.path === p) || {}).modified;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d || "")) throw new Error("sitemap: missing or invalid modified date for " + p);
+  return d;
+}
 write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-  indexable.map((p) => "  <url><loc>" + abs(p) + "</loc><lastmod>" + CONFIG.CONTENT_DATE + "</lastmod></url>").join("\n") + "\n</urlset>\n");
+  indexable.map((p) => "  <url><loc>" + abs(p) + "</loc><lastmod>" + lastmodOf(p) + "</lastmod></url>").join("\n") + "\n</urlset>\n");
 const bots = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "Google-Extended", "ClaudeBot", "Applebot-Extended", "Bingbot"];
 write("robots.txt", "# Served at the root of the custom domain getpaidkitco.com.\nUser-agent: *\nAllow: /\n\n" + bots.map((b) => "User-agent: " + b + "\nAllow: /\n").join("\n") + "\nSitemap: " + abs("/sitemap.xml") + "\n");
 const LLMS_UTM = "?utm_source=llms&utm_medium=referral&utm_campaign=llms-txt";
