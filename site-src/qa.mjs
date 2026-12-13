@@ -322,6 +322,7 @@ for (const f of ["tools/late-invoice-email-generator/index.html", "tools/freelan
   for (const f of pub) {
     const t = fs.readFileSync(ROOT + f, "utf8");
     const low = t.toLowerCase();
+    if (/noeno17\.gumroad\.com/i.test(t)) fail(f, "contains the retired Gumroad host noeno17.gumroad.com (use getpaidkitco.gumroad.com)");
     if (/noeno17@gmail\.com/i.test(t)) fail(f, "contains a personal email address (noeno17 at gmail)");
     if (/[a-z0-9._%+-]+@gmail\.com/i.test(t)) fail(f, "contains a gmail.com address");
     for (const m of t.matchAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g)) {
