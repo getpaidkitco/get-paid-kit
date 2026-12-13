@@ -311,6 +311,37 @@ for (const f of ["tools/late-invoice-email-generator/index.html", "tools/freelan
   }
 }
 
+// 4f. Contact email: only the business address may appear in public output; no personal address, and the git author email never leaks into generated files
+{
+  const CONTACT = "hello@getpaidkitco.com";
+  const pub = [];
+  const walk = (d) => { for (const e of fs.readdirSync(ROOT + d, { withFileTypes: true })) { const rel = d + e.name; if (e.isDirectory()) { if (![".git", "pins", "site-src", "node_modules"].includes(e.name)) walk(rel + "/"); } else if (/\.(html|txt|xml|json|js|css|webmanifest)$/.test(e.name) || !e.name.includes(".")) pub.push(rel); } };
+  walk("");
+  let gitEmails = [];
+  try { gitEmails = execSync("git -C " + JSON.stringify(ROOT) + " log --all --format='%ae%n%ce'", { encoding: "utf8" }).split("\n").map((x) => x.trim().toLowerCase()).filter((x) => x && x !== CONTACT); } catch (e) { gitEmails = []; }
+  for (const f of pub) {
+    const t = fs.readFileSync(ROOT + f, "utf8");
+    const low = t.toLowerCase();
+    if (/noeno17@gmail\.com/i.test(t)) fail(f, "contains a personal email address (noeno17 at gmail)");
+    if (/[a-z0-9._%+-]+@gmail\.com/i.test(t)) fail(f, "contains a gmail.com address");
+    for (const m of t.matchAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g)) {
+      const addr = m[0].toLowerCase();
+      if (addr !== CONTACT && !/\.example$/.test(addr)) fail(f, "email address other than " + CONTACT + ": " + m[0]);
+    }
+    for (const ge of new Set(gitEmails)) if (low.includes(ge)) fail(f, "contains a git author/committer email");
+    for (const m of t.matchAll(/mailto:([^"'?\s>]+)/g)) if (m[1].toLowerCase() !== CONTACT) fail(f, "mailto link to an address other than " + CONTACT + ": " + m[1]);
+    if (f.endsWith(".html") && !t.includes('href="mailto:' + CONTACT + '"')) fail(f, "footer contact link to " + CONTACT + " missing");
+  }
+  for (const f of ["index.html", "about/index.html"]) {
+    if (!fs.existsSync(ROOT + f)) continue;
+    const h = fs.readFileSync(ROOT + f, "utf8");
+    const ld = [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1])["@graph"] || []);
+    const org = ld.find((n) => n["@type"] === "Organization");
+    if (!org || org.email !== CONTACT) fail(f, "Organization schema email is not " + CONTACT);
+  }
+  if (!fs.readFileSync(ROOT + "llms.txt", "utf8").includes(CONTACT)) fail("llms.txt", "contact email missing");
+}
+
 // 5. Tool acceptance tests
 try { const out = execSync("node " + JSON.stringify(ROOT + "site-src/test-tools.mjs"), { encoding: "utf8" }); info.push("tool tests: " + out.trim().split("\n").pop()); }
 catch (e) { fail("site-src/test-tools.mjs", "tool tests failed\n" + (e.stdout || "")); }
