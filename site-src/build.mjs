@@ -11,6 +11,7 @@ export const CONFIG = {
   // GoatCounter site code from Ops. Empty = no analytics script is added (click attributes stay in place).
   GOATCOUNTER_CODE: "getpaidkit",
   CONTENT_DATE: "2026-12-13",
+  CONTACT_EMAIL: "hello@getpaidkitco.com",
   HOME_MODIFIED: "2026-12-13" // sitemap lastmod for the home page; update only when the home content changes
 };
 export const INDEXNOW_KEY = "fd59d3b522a91d003383c25004091ce5";
@@ -121,7 +122,7 @@ function head(page, ld) {
 }
 
 function orgNode(full) {
-  const o = { "@type": "Organization", "@id": ORG_ID, name: "Get Paid Kit", alternateName: "GetPaidKitCo", url: abs("/"), logo: abs("/icon_512x512.png") };
+  const o = { "@type": "Organization", "@id": ORG_ID, name: "Get Paid Kit", alternateName: "GetPaidKitCo", url: abs("/"), logo: abs("/icon_512x512.png"), email: CONFIG.CONTACT_EMAIL };
   if (full) {
     o.description = "Get Paid Kit makes templates that help freelancers get paid on time: invoices and follow-ups, scope protection, proposals, rates, time and income tracking, and expense and tax set-asides.";
     o.sameAs = [DATA.etsyShop, DATA.gumroadStore, DATA.pinterest, DATA.x];
@@ -161,7 +162,8 @@ function footer(page, h) {
   return '<footer class="site"><div class="wrap"><nav aria-label="Footer"><a href="' + url("/tools/") + '">Free tools</a><a href="' + url("/guides/") + '">Guides</a><a href="' + url("/about/") + '">About</a><a href="' + url("/privacy/") + '">Privacy</a>' +
     h.shop("Etsy shop", "footer") + a(DATA.gumroadStore + "?" + utm(h.medium, h.slug, "footer"), "Gumroad store", "click-gumroad-store") + h.lead("Free: 3 Emails to Rescue a Late Invoice", "footer") + "</nav>" +
     "<p>Examples and templates, not legal or financial advice." + (page.tax ? " <strong>Not tax advice.</strong> For organizing only; confirm amounts and dates with a tax professional or the IRS." : "") + "</p>" +
-    "<p>Spreadsheet templates are Excel (.xlsx) files. &copy; Get Paid Kit</p></div></footer>";
+    "<p>Spreadsheet templates are Excel (.xlsx) files. &copy; Get Paid Kit</p>" +
+    "<p>Contact: <a href=\"mailto:" + CONFIG.CONTACT_EMAIL + "\">" + CONFIG.CONTACT_EMAIL + "</a></p></div></footer>";
 }
 function faqHtml(page) {
   if (!page.faq || !page.faq.length) return "";
@@ -199,7 +201,7 @@ function patchHome(pages) {
   };
   rep("head", hd);
   rep("tools", strip);
-  rep("footer", '&middot; <a href="' + url("/tools/") + '">Free tools</a> &middot; <a href="' + url("/guides/") + '">Guides</a> &middot; <a href="' + url("/about/") + '">About</a> &middot; <a href="' + url("/privacy/") + '">Privacy</a>');
+  rep("footer", '&middot; <a href="' + url("/tools/") + '">Free tools</a> &middot; <a href="' + url("/guides/") + '">Guides</a> &middot; <a href="' + url("/about/") + '">About</a> &middot; <a href="' + url("/privacy/") + '">Privacy</a> &middot; <a href="mailto:' + CONFIG.CONTACT_EMAIL + '">' + CONFIG.CONTACT_EMAIL + '</a>');
   rep("analytics", goat());
   fs.writeFileSync(ROOT + "index.html", s);
 }
@@ -222,7 +224,7 @@ write("robots.txt", "# Served at the root of the custom domain getpaidkitco.com.
 const LLMS_UTM = "?utm_source=llms&utm_medium=referral&utm_campaign=llms-txt";
 write("llms.txt", "# Get Paid Kit\n\n> Get Paid Kit makes templates that help freelancers get paid on time: invoices and follow-ups, scope protection, proposals, rates, time and income tracking, and expense and tax set-asides.\n\nSpreadsheet format: Excel (.xlsx). Digital download, one-time purchase. Prices $6 to $49.\nTemplates are examples, not legal or financial advice. Tax content: Not tax advice. For organizing only; confirm amounts and dates with a tax professional or the IRS.\n\n## Free tools\n" +
   pages.filter((p) => p.kind === "tool").map((p) => "- [" + p.h1 + "](" + abs(p.path) + "): " + p.desc).join("\n") + "\n\n## Guides\n" +
-  pages.filter((p) => p.kind === "guide").map((p) => "- [" + p.h1 + "](" + abs(p.path) + "): " + p.desc).join("\n") + "\n\n## About\n- [About Get Paid Kit](" + abs("/about/") + "): who we are, how the tools work, disclaimers.\n- [Free download: 3 Emails to Rescue a Late Invoice](" + DATA.leadmagnet.url.replace(/[?].*$/, "") + LLMS_UTM + ")\n\n## Shops\n- Etsy: " + DATA.etsyShop + LLMS_UTM + "\n- Gumroad: " + DATA.gumroadStore + LLMS_UTM + "\n");
+  pages.filter((p) => p.kind === "guide").map((p) => "- [" + p.h1 + "](" + abs(p.path) + "): " + p.desc).join("\n") + "\n\n## About\n- [About Get Paid Kit](" + abs("/about/") + "): who we are, how the tools work, disclaimers.\n- [Free download: 3 Emails to Rescue a Late Invoice](" + DATA.leadmagnet.url.replace(/[?].*$/, "") + LLMS_UTM + ")\n\n## Shops\n- Etsy: " + DATA.etsyShop + LLMS_UTM + "\n- Gumroad: " + DATA.gumroadStore + LLMS_UTM + "\n\n## Contact\n- Email: " + CONFIG.CONTACT_EMAIL + "\n");
 write(INDEXNOW_KEY + ".txt", INDEXNOW_KEY);
 write(".nojekyll", "");
 console.log("built " + pages.length + " pages + home patch, sitemap (" + indexable.length + " URLs), robots.txt, llms.txt");
