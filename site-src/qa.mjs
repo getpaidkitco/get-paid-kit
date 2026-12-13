@@ -145,8 +145,9 @@ for (const f of pages) {
     if (howto) { const vis = strip(html); for (const s of howto.step) if (!vis.includes(s.text)) fail(f, "HowTo step not visible: " + s.text); }
     for (const n of g) {
       if (n.aggregateRating || n.review) fail(f, "ratings or reviews in schema");
-      const offers = n["@type"] === "Product" ? [n] : n["@type"] === "ItemList" ? n.itemListElement.map((x) => x.item) : [];
-      for (const p of offers) { const k = Object.keys(DATA.products).find((k) => DATA.products[k].name === p.name); if (!k || String(DATA.products[k].price) !== p.offers.price) fail(f, "schema price mismatch for " + p.name); }
+      if (n["@type"] === "Product" || n["@type"] === "Offer") fail(f, "Product/Offer structured data is not allowed (we do not sell on-site; prices change during sales)");
+      if (n["@type"] === "ItemList") for (const x of n.itemListElement) { if (x.item || x.offers || !x.name || !/^https:\/\/www\.etsy\.com\/listing\/\d+$/.test(x.url || "")) fail(f, "ItemList entries must be plain ListItems with a name and an Etsy listing URL only"); }
+      if (n.offers && !(n["@type"] === "WebApplication" && n.offers.price === "0")) fail(f, "offers on a " + n["@type"] + " node (only the free WebApplication offer is allowed)");
     }
     if (section === "tool" && f !== "tools/index.html" && !types.includes("WebApplication")) fail(f, "missing WebApplication schema");
     if (section === "guide" && f !== "guides/index.html" && !types.includes("Article")) fail(f, "missing Article schema");
@@ -155,6 +156,24 @@ for (const f of pages) {
   if (!noindex && ldCount === 0) fail(f, "no JSON-LD");
   // Prices only from products.json
   for (const m of html.matchAll(/<span data-price="([^"]+)">\$(\d+)<\/span>/g)) if (!DATA.products[m[1]] || String(DATA.products[m[1]].price) !== m[2]) fail(f, "price for " + m[1] + " does not match products.json");
+  // Images (guides and tools): exactly one real image with alt text, and a page-specific og:image and twitter:image
+  if (f !== "404.html" && !noindex) {
+    if (!html.includes('<meta name="twitter:site" content="@VR_Entropy">')) fail(f, "twitter:site must be the product account @VR_Entropy");
+  }
+  if ((section === "guide" && f !== "guides/index.html") || (section === "tool" && f !== "tools/index.html")) {
+    const imgs = [...html.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
+    if (imgs.length !== 1) fail(f, "expected exactly one <img>, found " + imgs.length);
+    for (const tag of imgs) {
+      const src = (/\ssrc="([^"]+)"/.exec(tag) || [])[1] || "", alt = (/\salt="([^"]*)"/.exec(tag) || [])[1] || "";
+      if (alt.trim().length < 30) fail(f, "image alt text missing or too short");
+      if (!/\swidth="\d+"/.test(tag) || !/\sheight="\d+"/.test(tag)) fail(f, "image without width and height");
+      if (!src.startsWith("/assets/img/") || !exists(src.slice(1))) { fail(f, "image file missing: " + src); continue; }
+      const buf = fs.readFileSync(ROOT + src.slice(1));
+      if (buf.readUInt32BE(16) < 1200) fail(f, "image narrower than 1200 px: " + src);
+      for (const prop of ['property="og:image"', 'name="twitter:image"']) if (!html.includes("<meta " + prop + ' content="' + ORIGIN + src + '">')) fail(f, prop + " is not the page image " + src);
+      if (section === "guide") for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) { const a = (JSON.parse(m[1])["@graph"] || []).find((n) => n["@type"] === "Article"); if (a && a.image !== ORIGIN + src) fail(f, "Article image is not the page image"); }
+    }
+  }
   // Answer-first blocks
   for (const m of html.matchAll(/<p class="answer">([\s\S]*?)<\/p>/g)) { answerCount++; const n = words(m[1]); if (n < 40 || n > 60) fail(f, "answer block has " + n + " words (40-60): " + strip(m[1]).slice(0, 60)); }
   const isArticle = section === "guide" && f !== "guides/index.html";
@@ -222,9 +241,34 @@ for (const f of textFiles) {
 }
 for (const [f, re] of [["sitemap.xml", /<loc>([^<]+)<\/loc>/g], ["llms.txt", /\]\((https?:[^)]+)\)/g], ["robots.txt", /Sitemap: (\S+)/g]]) {
   const t = fs.readFileSync(ROOT + f, "utf8"); let c = 0;
-  for (const m of t.matchAll(re)) { c++; if (!m[1].startsWith(ORIGIN + "/")) fail(f, "URL not on " + ORIGIN + ": " + m[1]); }
+  for (const m of t.matchAll(re)) { c++; if (!m[1].startsWith(ORIGIN + "/") && !(f === "llms.txt" && /^https:\/\/noeno17\.gumroad\.com\/l\/jeedew\?/.test(m[1]))) fail(f, "URL not on " + ORIGIN + ": " + m[1]); }
   if (!c) fail(f, "no site URLs found to check");
 }
+
+// 4d. SEO/GEO audit fixes: IndexNow key, home title and entity name, llms.txt, clickable tax sources
+{
+  const KEY = "fd59d3b522a91d003383c25004091ce5";
+  if (!fs.existsSync(ROOT + KEY + ".txt") || fs.readFileSync(ROOT + KEY + ".txt", "utf8") !== KEY) fail(KEY + ".txt", "IndexNow key file missing, or its content differs from the key (no extra newline allowed)");
+  if (fs.existsSync(ROOT + "index.html")) {
+    const home = fs.readFileSync(ROOT + "index.html", "utf8");
+    if (!home.includes("<title>Excel Templates for Freelancers | Get Paid Kit</title>")) fail("index.html", "home title is not the new title");
+    if (!home.includes('<meta property="og:title" content="Get Paid Kit: Excel Templates for Freelancers">')) fail("index.html", "home og:title is not the new title");
+    const ld = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(home)[1])["@graph"];
+    for (const t of ["Organization", "WebSite"]) { const n = ld.find((x) => x["@type"] === t); if (!n || n.alternateName !== "GetPaidKitCo") fail("index.html", t + " node lacks alternateName GetPaidKitCo"); }
+  }
+  const llms = fs.readFileSync(ROOT + "llms.txt", "utf8");
+  const U = "?utm_source=llms&utm_medium=referral&utm_campaign=llms-txt";
+  if (!/^## About$/m.test(llms) || !llms.includes("(" + ORIGIN + "/about/)")) fail("llms.txt", "missing About section");
+  for (const line of llms.split("\n").filter((l) => /etsy\.com|gumroad\.com/.test(l))) if (!line.includes(U)) fail("llms.txt", "shop or download link without the llms utm tags: " + line);
+  for (const k of Object.keys(DATA.products)) for (const line of llms.split("\n")) if (line.includes(DATA.products[k].name) && /\$\d/.test(line)) fail("llms.txt", "per-product price listed: " + DATA.products[k].name);
+  for (const [f, urls] of [["guides/freelance-taxes-set-aside/index.html", ["https://www.irs.gov/taxtopics/tc554", "https://www.irs.gov/businesses/small-businesses-self-employed/estimated-taxes", "https://www.ssa.gov/oact/cola/cbb.html"]], ["tools/freelance-tax-set-aside-calculator/index.html", ["https://www.irs.gov/taxtopics/tc554", "https://www.ssa.gov/oact/cola/cbb.html"]]]) {
+    if (!fs.existsSync(ROOT + f)) continue;
+    const h = fs.readFileSync(ROOT + f, "utf8");
+    for (const u of urls) if (!h.includes('<a href="' + u + '">')) fail(f, "source is not a clickable link: " + u);
+    if (/\((?:https?:\/\/)?(?:www\.)?(?:irs|ssa)\.gov[^)]*\)/.test(h)) fail(f, "bare source URL in parentheses");
+  }
+}
+
 
 // 5. Tool acceptance tests
 try { const out = execSync("node " + JSON.stringify(ROOT + "site-src/test-tools.mjs"), { encoding: "utf8" }); info.push("tool tests: " + out.trim().split("\n").pop()); }

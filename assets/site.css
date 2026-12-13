@@ -81,3 +81,6 @@ footer.site .wrap{padding-top:24px;padding-bottom:32px}
 footer.site nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:12px}
 [hidden]{display:none!important}
 @media print{header.site,footer.site,.cta,.btnrow{display:none}}
+
+.shot{margin:20px 0}
+.shot img{display:block;width:100%;max-width:1200px;height:auto;border:1px solid #E5E7EB;border-radius:8px}

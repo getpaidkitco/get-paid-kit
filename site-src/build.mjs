@@ -12,6 +12,7 @@ export const CONFIG = {
   GOATCOUNTER_CODE: "getpaidkit",
   CONTENT_DATE: "2026-12-13"
 };
+export const INDEXNOW_KEY = "fd59d3b522a91d003383c25004091ce5";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const DATA = JSON.parse(fs.readFileSync(ROOT + "data/products.json", "utf8"));
 const P = DATA.products;
@@ -97,15 +98,16 @@ function helpers(page) {
 const FONT_NOTE = "";
 function head(page, ld) {
   const canon = abs(page.path);
+  const ogImg = abs(page.ogImage || "/og-image_1200x630.png");
   const ogTitle = page.ogTitle || page.title.replace(/ \| Get Paid Kit$/, "");
   const og = [
     '<meta property="og:site_name" content="Get Paid Kit">', '<meta property="og:locale" content="en_US">',
     '<meta property="og:type" content="' + (page.kind === "guide" ? "article" : "website") + '">',
     '<meta property="og:title" content="' + esc(ogTitle) + '">', '<meta property="og:description" content="' + esc(page.desc) + '">',
-    '<meta property="og:url" content="' + canon + '">', '<meta property="og:image" content="' + abs("/og-image_1200x630.png") + '">',
+    '<meta property="og:url" content="' + canon + '">', '<meta property="og:image" content="' + ogImg + '">',
     '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
-    '<meta name="twitter:card" content="summary_large_image">', '<meta name="twitter:title" content="' + esc(ogTitle) + '">',
-    '<meta name="twitter:description" content="' + esc(page.desc) + '">', '<meta name="twitter:image" content="' + abs("/og-image_1200x630.png") + '">'
+    '<meta name="twitter:card" content="summary_large_image">', '<meta name="twitter:site" content="@VR_Entropy">', '<meta name="twitter:title" content="' + esc(ogTitle) + '">',
+    '<meta name="twitter:description" content="' + esc(page.desc) + '">', '<meta name="twitter:image" content="' + ogImg + '">'
   ];
   if (page.kind === "guide") og.push('<meta property="article:published_time" content="' + page.published + '">', '<meta property="article:modified_time" content="' + (page.modified || page.published) + '">');
   return ['<meta charset="UTF-8">', '<meta name="viewport" content="width=device-width, initial-scale=1.0">',
@@ -118,19 +120,15 @@ function head(page, ld) {
 }
 
 function orgNode(full) {
-  const o = { "@type": "Organization", "@id": ORG_ID, name: "Get Paid Kit", url: abs("/"), logo: abs("/icon_512x512.png") };
+  const o = { "@type": "Organization", "@id": ORG_ID, name: "Get Paid Kit", alternateName: "GetPaidKitCo", url: abs("/"), logo: abs("/icon_512x512.png") };
   if (full) {
     o.description = "Get Paid Kit makes templates that help freelancers get paid on time: invoices and follow-ups, scope protection, proposals, rates, time and income tracking, and expense and tax set-asides.";
     o.sameAs = [DATA.etsyShop, DATA.gumroadStore, DATA.pinterest, DATA.x];
   }
   return o;
 }
-function productNode(k) {
-  return { "@type": "Product", name: P[k].name, url: etsyListing(k), brand: { "@type": "Brand", name: "Get Paid Kit" },
-    offers: { "@type": "Offer", price: String(P[k].price), priceCurrency: "USD", url: etsyListing(k), availability: "https://schema.org/InStock" } };
-}
 export function itemListNode(keys) {
-  return { "@type": "ItemList", name: "Get Paid Kit templates", itemListElement: keys.map((k, i) => ({ "@type": "ListItem", position: i + 1, item: productNode(k) })) };
+  return { "@type": "ItemList", name: "Get Paid Kit templates", itemListElement: keys.map((k, i) => ({ "@type": "ListItem", position: i + 1, name: P[k].name, url: etsyListing(k) })) };
 }
 function crumbsOf(page) { return [["Home", "/"]].concat(page.crumbs || []).concat([[page.crumb || page.h1, page.path]]); }
 function jsonld(page) {
@@ -139,7 +137,7 @@ function jsonld(page) {
   if (page.kind === "tool") g.push({ "@type": "WebApplication", name: page.app || page.h1, url: canon, description: page.desc, applicationCategory: "BusinessApplication",
     operatingSystem: "Any (web browser)", isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, publisher: { "@id": ORG_ID } });
   else if (page.kind === "guide") g.push({ "@type": "Article", headline: page.h1, description: page.desc, datePublished: page.published, dateModified: page.modified || page.published,
-    author: { "@type": "Organization", name: "Get Paid Kit", url: abs("/") }, publisher: { "@id": ORG_ID }, image: abs("/og-image_1200x630.png"), mainEntityOfPage: canon });
+    author: { "@type": "Organization", name: "Get Paid Kit", url: abs("/") }, publisher: { "@id": ORG_ID }, image: abs(page.ogImage || "/og-image_1200x630.png"), mainEntityOfPage: canon });
   else if (page.kind === "collection") g.push({ "@type": "CollectionPage", name: page.h1, url: canon, description: page.desc, publisher: { "@id": ORG_ID } });
   else if (page.kind === "about") g.push({ "@type": "AboutPage", name: page.h1, url: canon, description: page.desc, about: { "@id": ORG_ID } });
   else if (page.kind === "page") g.push({ "@type": "WebPage", name: page.h1, url: canon, description: page.desc });
@@ -147,7 +145,6 @@ function jsonld(page) {
   g.push({ "@type": "BreadcrumbList", itemListElement: crumbsOf(page).map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c[0], item: abs(c[1]) })) });
   if (page.faq && page.faq.length) g.push({ "@type": "FAQPage", mainEntity: page.faq.map((q) => ({ "@type": "Question", name: strip(q[0]), acceptedAnswer: { "@type": "Answer", text: strip(q[1]) } })) });
   if (page.howto) g.push({ "@type": "HowTo", name: page.howto.name, step: page.howto.steps.map((s, i) => ({ "@type": "HowToStep", position: i + 1, text: s })) });
-  if (page.product) g.push(productNode(page.product));
   if (page.itemList) g.push(itemListNode(page.itemList));
   return { "@context": "https://schema.org", "@graph": g };
 }
@@ -187,8 +184,8 @@ function write(rel, s) { const f = path.join(ROOT, rel); fs.mkdirSync(path.dirna
 // Home page: patch only the blocks between gpk markers (title/meta/JSON-LD, the free tools strip, footer links, analytics).
 function patchHome(pages) {
   let s = fs.readFileSync(ROOT + "index.html", "utf8");
-  const home = { path: "/", title: "Get Paid Kit | Templates for Freelancers", desc: "Excel (.xlsx) templates and kits for freelancers: invoice follow-ups, scope-creep protection, proposals, rates and tax set-aside. Free tools and guides.", ogTitle: "Get Paid Kit", kind: "home" };
-  const ld = { "@context": "https://schema.org", "@graph": [orgNode(true), { "@type": "WebSite", name: "Get Paid Kit", url: abs("/"), publisher: { "@id": ORG_ID } }, itemListNode(Object.keys(P))] };
+  const home = { path: "/", title: "Excel Templates for Freelancers | Get Paid Kit", desc: "Excel (.xlsx) templates and kits for freelancers: invoice follow-ups, scope-creep protection, proposals, rates and tax set-aside. Free tools and guides.", ogTitle: "Get Paid Kit: Excel Templates for Freelancers", kind: "home" };
+  const ld = { "@context": "https://schema.org", "@graph": [orgNode(true), { "@type": "WebSite", name: "Get Paid Kit", alternateName: "GetPaidKitCo", url: abs("/"), publisher: { "@id": ORG_ID } }, itemListNode(Object.keys(P))] };
   const hd = head(home, ld).split("\n  ").filter((l) => !/charset|viewport|stylesheet|rel="icon"|apple-touch/.test(l)).join("\n  ");
   const tools = pages.filter((p) => p.section === "tools" && p.kind === "tool");
   const strip = '<div class="signup" id="free-tools">\n      <h2>Free tools and guides</h2>\n      <p>Free browser tools for freelancers. No sign-up; runs in your browser.</p>\n      <ul style="padding-left:20px;margin:8px 0 12px">\n' +
@@ -215,8 +212,10 @@ write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="htt
   indexable.map((p) => "  <url><loc>" + abs(p) + "</loc><lastmod>" + CONFIG.CONTENT_DATE + "</lastmod></url>").join("\n") + "\n</urlset>\n");
 const bots = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "Google-Extended", "ClaudeBot", "Applebot-Extended", "Bingbot"];
 write("robots.txt", "# Served at the root of the custom domain getpaidkitco.com.\nUser-agent: *\nAllow: /\n\n" + bots.map((b) => "User-agent: " + b + "\nAllow: /\n").join("\n") + "\nSitemap: " + abs("/sitemap.xml") + "\n");
+const LLMS_UTM = "?utm_source=llms&utm_medium=referral&utm_campaign=llms-txt";
 write("llms.txt", "# Get Paid Kit\n\n> Get Paid Kit makes templates that help freelancers get paid on time: invoices and follow-ups, scope protection, proposals, rates, time and income tracking, and expense and tax set-asides.\n\nSpreadsheet format: Excel (.xlsx). Digital download, one-time purchase. Prices $6 to $49.\nTemplates are examples, not legal or financial advice. Tax content: Not tax advice. For organizing only; confirm amounts and dates with a tax professional or the IRS.\n\n## Free tools\n" +
   pages.filter((p) => p.kind === "tool").map((p) => "- [" + p.h1 + "](" + abs(p.path) + "): " + p.desc).join("\n") + "\n\n## Guides\n" +
-  pages.filter((p) => p.kind === "guide").map((p) => "- [" + p.h1 + "](" + abs(p.path) + "): " + p.desc).join("\n") + "\n\n## Shops\n- Etsy: " + DATA.etsyShop + "\n- Gumroad: " + DATA.gumroadStore + "\n");
+  pages.filter((p) => p.kind === "guide").map((p) => "- [" + p.h1 + "](" + abs(p.path) + "): " + p.desc).join("\n") + "\n\n## About\n- [About Get Paid Kit](" + abs("/about/") + "): who we are, how the tools work, disclaimers.\n- [Free download: 3 Emails to Rescue a Late Invoice](" + DATA.leadmagnet.url.replace(/[?].*$/, "") + LLMS_UTM + ")\n\n## Shops\n- Etsy: " + DATA.etsyShop + LLMS_UTM + "\n- Gumroad: " + DATA.gumroadStore + LLMS_UTM + "\n");
+write(INDEXNOW_KEY + ".txt", INDEXNOW_KEY);
 write(".nojekyll", "");
 console.log("built " + pages.length + " pages + home patch, sitemap (" + indexable.length + " URLs), robots.txt, llms.txt");
