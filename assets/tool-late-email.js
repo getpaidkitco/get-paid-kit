@@ -72,7 +72,7 @@
     }
     var map = {
       "YOUR NAME": you, "CLIENT NAME": client, "NUMBER": inv, "AMOUNT": amountTxt, "DATE": D.fmtLong(due),
-      "N": String(days), "CONFIRM DATE": D.fmtLong(D.addDays(today, 3)),
+      "N": String(days), "CONFIRM DATE": D.fmtLong(D.nextBusiness(D.addDays(today, 3))),
       "LINK OR DETAILS": link || "[add your payment link or details]",
       "LINKLINE": link ? ("\nPayment link / instructions: " + link + "\n") : "",
       "FEELINE": feeLine
