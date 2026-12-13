@@ -9,7 +9,7 @@ export const CONFIG = {
   SITE_ORIGIN: "https://noeno17.github.io",
   BASE_PATH: "/get-paid-kit",
   // GoatCounter site code from Ops. Empty = no analytics script is added (click attributes stay in place).
-  GOATCOUNTER_CODE: "",
+  GOATCOUNTER_CODE: "getpaidkit",
   CONTENT_DATE: "2026-12-13"
 };
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -169,7 +169,7 @@ function faqHtml(page) {
   if (!page.faq || !page.faq.length) return "";
   return '<h2 class="faq-h" id="questions">Questions</h2><dl class="faq">' + page.faq.map((q) => "<dt>" + q[0] + "</dt><dd>" + q[1] + "</dd>").join("") + "</dl>";
 }
-function goat() { return CONFIG.GOATCOUNTER_CODE ? '<script data-goatcounter="https://' + CONFIG.GOATCOUNTER_CODE + '.goatcounter.com/count" async src="//gc.zgo.at/count.js"><\/script>' : ""; }
+function goat() { return CONFIG.GOATCOUNTER_CODE ? '<script data-goatcounter="https://' + CONFIG.GOATCOUNTER_CODE + '.goatcounter.com/count" async src="https://gc.zgo.at/count.js"><\/script>' : ""; }
 
 function render(page) {
   const h = helpers(page);

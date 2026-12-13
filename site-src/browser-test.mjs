@@ -19,11 +19,22 @@ const B = "http://127.0.0.1:8765/get-paid-kit";
 const browser = await puppeteer.launch({ executablePath: "/usr/bin/google-chrome", headless: "new", args: ["--no-sandbox", "--disable-gpu"] });
 let pass = 0, fail = 0; const log = [];
 const eq = (n, got, want) => { const ok = typeof want === "string" ? String(got).includes(want) : got === want; ok ? pass++ : fail++; log.push((ok ? "PASS " : "FAIL ") + n + (ok ? "" : ": got " + JSON.stringify(got) + " want " + JSON.stringify(want))); };
-const external = [], consoleErrors = [];
+const external = [], consoleErrors = [], blocked = [], disallowed = [];
+const STUB = `window.goatcounter = window.goatcounter || {}; window.__gcEvents = []; window.__gcClicks = []; window.goatcounter.count = function (o) { window.__gcEvents.push(o); }; document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('[data-goatcounter-click]'); if (a) window.__gcClicks.push(a.getAttribute('data-goatcounter-click')); }, true);`;
 async function open(p, width) {
   const page = await browser.newPage();
   await page.setViewport({ width: width || 1280, height: 900 });
-  page.on("request", (r) => { if (!r.url().startsWith("http://127.0.0.1:8765/") && !r.url().startsWith("data:")) external.push(p + " -> " + r.url()); });
+  // Analytics: record outside requests; block GoatCounter so no test visit is counted. The count.js request gets a local stub that records count() calls.
+  await page.setRequestInterception(true);
+  page.on("request", (r) => {
+    const u = r.url();
+    if (u.startsWith("http://127.0.0.1:8765/") || u.startsWith("data:")) return r.continue();
+    external.push(p + " -> " + u);
+    let host = ""; try { host = new URL(u).hostname; } catch {}
+    if (host === "gc.zgo.at") { blocked.push(u); return r.respond({ status: 200, contentType: "application/javascript", body: STUB }); }
+    if (host === "getpaidkit.goatcounter.com") { blocked.push(u); return r.abort(); }
+    disallowed.push(u); return r.abort();
+  });
   page.on("console", (m) => { if (m.type() === "error") consoleErrors.push(p + ": " + m.text()); });
   page.on("pageerror", (e) => consoleErrors.push(p + ": " + e.message));
   await page.goto(B + p, { waitUntil: "networkidle0" });
@@ -107,6 +118,29 @@ eq("T1 N1 confirm date", await text(pg, "#le-body"), "Could you confirm by March
 await pg.screenshot({ path: OUT + "/tool1-stage4-confirm-date.png", fullPage: true }); await pg.close();
 
 
+
+// Analytics checks: script present, click attributes fire GoatCounter events, no disallowed outside hosts.
+{
+  pg = await open("/tools/freelance-hourly-rate-calculator/");
+  eq("GC script on tool page", await pg.evaluate(() => { const els = [...document.querySelectorAll('script[data-goatcounter]')]; return els.length + "|" + els.map((e) => e.getAttribute("data-goatcounter") + "|" + e.getAttribute("src")).join(); }), "1|https://getpaidkit.goatcounter.com/count|https://gc.zgo.at/count.js");
+  await pg.click("#rc-copy");
+  await pg.$eval('a[data-goatcounter-click^="click-etsy-hourly-rate"]', (a) => { a.addEventListener("click", (e) => e.preventDefault()); a.click(); });
+  await new Promise((r) => setTimeout(r, 300));
+  const evs = await pg.evaluate(() => (window.__gcEvents || []).map((o) => o.path + ":" + o.event));
+  eq("GC tool event tool-rate-copy", evs.join(","), "tool-rate-copy:true");
+  const bound = await pg.$eval('a[data-goatcounter-click^="click-etsy-hourly-rate"]', (a) => typeof window.goatcounter.count === "function");
+  eq("GC stub loaded (count available)", bound, true);
+  const attrs = await pg.evaluate(() => [...document.querySelectorAll("a[href*='gumroad.com'], a[href*='etsy.com']")].map((a) => a.getAttribute("data-goatcounter-click") + "|" + (a.getAttribute("rel") || "")));
+  await pg.$eval('a[data-goatcounter-click="click-gumroad-hourly-rate"]', (a) => { a.addEventListener("click", (e) => e.preventDefault()); a.click(); });
+  await pg.$eval('header a[data-goatcounter-click="click-etsy-shop"]', (a) => { a.addEventListener("click", (e) => e.preventDefault()); a.click(); });
+  eq("GC link clicks carry event names", (await pg.evaluate(() => window.__gcClicks)).join(","), "click-gumroad-hourly-rate,click-etsy-shop");
+  eq("GC every store link has click attr + noopener", attrs.every((x) => /^click-[a-z0-9-]+\|.*noopener/.test(x)) && attrs.length > 0, true);
+  await pg.close();
+  pg = await open("/");
+  eq("GC script on home", await pg.evaluate(() => document.querySelectorAll('script[data-goatcounter]').length), 1);
+  await pg.close();
+}
+
 // Guide + home + indexes
 for (const [p, n] of [["/guides/late-invoice-email/", "guide1-late-invoice-email"], ["/", "home"], ["/tools/", "tools-index"], ["/guides/price-a-freelance-project/", "guide6-price-a-freelance-project"]]) {
   pg = await open(p); await pg.screenshot({ path: OUT + "/" + n + ".png", fullPage: true }); await pg.close();
@@ -114,5 +148,8 @@ for (const [p, n] of [["/guides/late-invoice-email/", "guide1-late-invoice-email
 await browser.close(); server.close();
 console.log(log.filter((l) => l.startsWith("FAIL")).join("\n"));
 console.log(pass + " passed, " + fail + " failed");
-console.log("external requests: " + (external.length ? external.join("\n") : "none"));
+const hosts = [...new Set(external.map((s) => { try { return new URL(s.split(" -> ")[1]).hostname; } catch { return s; } }))];
+console.log("outside requests seen (all blocked): " + external.length + "; hosts: " + (hosts.join(", ") || "none") + "; blocked: " + blocked.length);
+console.log("disallowed outside requests: " + (disallowed.length ? disallowed.join("\n") : "none"));
+if (disallowed.length) fail++;
 console.log("console errors: " + (consoleErrors.length ? consoleErrors.join("\n") : "none"));

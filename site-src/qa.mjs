@@ -74,9 +74,30 @@ for (const f of pages) {
         const med = isHome ? "page" : section;
         const ok = new RegExp("utm_source=site&utm_medium=" + (med || "(tool|guide|page)") + "&utm_campaign=[a-z0-9-]+").test(href);
         if (!ok) fail(f, "outbound store link without the UTM pattern: " + href);
-        if (isHome && !/utm_source=site&utm_medium=page&utm_campaign=home(&utm_content=(inline|footer))?$/.test(href)) fail(f, "home link has wrong UTM values: " + href);
+        if (isHome) {
+          // Home links: utm_content = the product's Gumroad permalink slug (jeedew for the free download);
+          // Etsy product links use the matching Gumroad slug, else the Etsy listing id; the footer link keeps "footer";
+          // the Etsy shop link (no product) keeps "inline" in the body.
+          const inFooter = html.slice(0, m.index).lastIndexOf("<footer") > html.slice(0, m.index).lastIndexOf("</footer>");
+          const g = /gumroad\.com\/l\/([a-z0-9]+)/.exec(href);
+          const e = /etsy\.com\/listing\/(\d+)/.exec(href);
+          let want;
+          if (inFooter) want = "footer";
+          else if (g) want = g[1];
+          else if (e) { const k = Object.keys(DATA.products).find((k) => DATA.products[k].etsyId === e[1]); want = (k && DATA.products[k].gumroad) || e[1]; }
+          else want = "inline";
+          const qi = href.indexOf("?");
+          const params = qi < 0 ? [] : href.slice(qi + 1).split("&").filter(Boolean);
+          const utm = params.filter((x) => /^utm_/.test(x)).join("&");
+          const other = params.filter((x) => !/^utm_/.test(x));
+          const wantUtm = "utm_source=site&utm_medium=page&utm_campaign=home&utm_content=" + want;
+          // utm tags must be exactly these four, in this order, at the end; any pre-existing non-utm parameters stay in front.
+          if (qi < 0 || utm !== wantUtm || params.slice(other.length).join("&") !== wantUtm)
+            fail(f, "home link should carry " + wantUtm + " (at the end): " + href);
+        }
         if (!isHome && !/data-goatcounter-click="[a-z0-9-]+"/.test(tag)) fail(f, "store link without data-goatcounter-click: " + href);
         if (!isHome && !/rel="noopener"/.test(tag)) fail(f, "store link without rel=noopener: " + href);
+        if (isHome && !/(^|\s)noopener(\s|$)/.test((/\srel="([^"]*)"/.exec(tag) || [, ""])[1])) fail(f, "home store link without rel=noopener: " + href);
       }
       continue;
     }
@@ -150,6 +171,18 @@ for (const f of pages) {
   for (const m of html.matchAll(/<script[^>]*src="([^"]+)"/g)) if (!m[1].startsWith(BASE + "/assets/") && !/gc\.zgo\.at\/count\.js$/.test(m[1])) fail(f, "third-party script " + m[1]);
 }
 info.push("pages: " + pages.length + ", internal links checked: " + linkCount + ", store links: " + productLinks + ", JSON-LD blocks parsed: " + ldCount + ", answer blocks: " + answerCount);
+
+// 3b. GoatCounter script exactly once on every page, just before </body>
+const GC = '<script data-goatcounter="https://getpaidkit.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></' + 'script>';
+for (const f of pages) {
+  const html = fs.readFileSync(ROOT + f, "utf8");
+  const n = html.split(GC).length - 1;
+  const any = (html.match(/<script[^>]*goatcounter[^>]*>/g) || []).length;
+  if (n !== 1) fail(f, "GoatCounter script exactly once: found " + n);
+  if (any !== 1) fail(f, "expected exactly one GoatCounter <script>, found " + any);
+  const tail = html.slice(html.indexOf(GC) + GC.length).replace(/<!--[\s\S]*?-->/g, "").trim();
+  if (!tail.startsWith("</body>")) fail(f, "GoatCounter script is not just before </body>");
+}
 
 // 4. sitemap: every URL resolves to a file; no pins, no 404
 const sm = fs.readFileSync(ROOT + "sitemap.xml", "utf8");
