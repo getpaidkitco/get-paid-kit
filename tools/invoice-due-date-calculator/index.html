@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Invoice Due Date Calculator (Net 30) | Get Paid Kit</title>
+  <meta name="description" content="Enter an invoice date and terms like Net 30 or 2/10 Net 30 to get the due date, discount deadline and reminder dates. Plus an invoice number builder.">
+  <link rel="canonical" href="https://noeno17.github.io/get-paid-kit/tools/invoice-due-date-calculator/">
+  <link rel="icon" href="/get-paid-kit/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/get-paid-kit/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/get-paid-kit/apple-touch-icon.png">
+  <meta property="og:site_name" content="Get Paid Kit">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Invoice Due Date Calculator (Net 30)">
+  <meta property="og:description" content="Enter an invoice date and terms like Net 30 or 2/10 Net 30 to get the due date, discount deadline and reminder dates. Plus an invoice number builder.">
+  <meta property="og:url" content="https://noeno17.github.io/get-paid-kit/tools/invoice-due-date-calculator/">
+  <meta property="og:image" content="https://noeno17.github.io/get-paid-kit/og-image_1200x630.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Invoice Due Date Calculator (Net 30)">
+  <meta name="twitter:description" content="Enter an invoice date and terms like Net 30 or 2/10 Net 30 to get the due date, discount deadline and reminder dates. Plus an invoice number builder.">
+  <meta name="twitter:image" content="https://noeno17.github.io/get-paid-kit/og-image_1200x630.png">
+  <link rel="stylesheet" href="/get-paid-kit/assets/site.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://noeno17.github.io/get-paid-kit/#org","name":"Get Paid Kit","url":"https://noeno17.github.io/get-paid-kit/","logo":"https://noeno17.github.io/get-paid-kit/icon_512x512.png"},{"@type":"WebApplication","name":"Invoice Due Date Calculator and Invoice Number Builder","url":"https://noeno17.github.io/get-paid-kit/tools/invoice-due-date-calculator/","description":"Enter an invoice date and terms like Net 30 or 2/10 Net 30 to get the due date, discount deadline and reminder dates. Plus an invoice number builder.","applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@id":"https://noeno17.github.io/get-paid-kit/#org"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://noeno17.github.io/get-paid-kit/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://noeno17.github.io/get-paid-kit/tools/"},{"@type":"ListItem","position":3,"name":"Invoice Due Date Calculator","item":"https://noeno17.github.io/get-paid-kit/tools/invoice-due-date-calculator/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does Net 30 start on the invoice date?","acceptedAnswer":{"@type":"Answer","text":"Usually it means 30 days from the invoice date, but confirm in your agreement. Some agreements count from delivery or from when the client receives the invoice."}},{"@type":"Question","name":"Do weekends count?","acceptedAnswer":{"@type":"Answer","text":"Yes. Net terms count calendar days, so weekends are included. If the due date lands on a weekend, payment often lands on the next business day, which is why the calculator flags weekend dates."}},{"@type":"Question","name":"How should I number my invoices?","acceptedAnswer":{"@type":"Answer","text":"Keep numbers unique, in order and never reused. A prefix and the year, such as INV-2027-0001, keeps them easy to sort. Some places have rules about invoice numbering, so check yours."}}]},{"@type":"Product","name":"Freelance Invoice Template","url":"https://www.etsy.com/listing/4638917832","brand":{"@type":"Brand","name":"Get Paid Kit"},"offers":{"@type":"Offer","price":"6","priceCurrency":"USD","url":"https://www.etsy.com/listing/4638917832","availability":"https://schema.org/InStock"}}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site"><div class="wrap"><a class="brand" href="/get-paid-kit/"><span aria-hidden="true"></span>Get Paid Kit</a><nav aria-label="Main"><a href="/get-paid-kit/">Home</a><a href="/get-paid-kit/tools/" aria-current="page">Tools</a><a href="/get-paid-kit/guides/">Guides</a><a href="https://www.etsy.com/shop/GetPaidKitCo?utm_source=site&amp;utm_medium=tool&amp;utm_campaign=invoice-due-date-calculator&amp;utm_content=header" rel="noopener" data-goatcounter-click="click-etsy-shop">Shop on Etsy</a></nav></div></header>
+<main id="main" class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/get-paid-kit/">Home</a></li><li><a href="/get-paid-kit/tools/">Tools</a></li><li><span aria-current="page">Invoice Due Date Calculator</span></li></ol></nav>
+<h1>Invoice Due Date Calculator and Invoice Number Builder</h1>
+<p class="answer">To find an invoice due date, add the payment term's number of calendar days to the invoice date. Net 30 on an invoice dated December 21, 2026 is due Wednesday, January 20, 2027. Enter your date and terms below for the due date, any discount deadline and four dated reminders.</p>
+<p class="meta">Runs in your browser. Nothing is sent or saved. No sign-up.</p>
+<div class="card tool">
+<h2 style="margin-top:0">Due date</h2>
+<form id="dd-form" novalidate>
+<div class="grid two">
+  <div><label for="dd-date">Invoice date</label><input type="date" id="dd-date"></div>
+  <div><label for="dd-terms">Payment terms</label><select id="dd-terms"><option value="receipt">Due on receipt</option><option value="7">Net 7</option><option value="15">Net 15</option><option value="30" selected>Net 30</option><option value="45">Net 45</option><option value="60">Net 60</option><option value="custom">Custom number of days</option><option value="discount">Early-payment discount (X/Y Net N)</option></select></div>
+</div>
+<div id="dd-custom-wrap" hidden style="margin-top:14px"><label for="dd-custom">Days after the invoice date</label><input type="number" id="dd-custom" value="21" min="0" step="1" inputmode="numeric"></div>
+<div id="dd-disc-wrap" hidden style="margin-top:14px">
+  <div class="grid two">
+    <div><label for="dd-discpct">Discount % (X)</label><input type="number" id="dd-discpct" value="2" min="0" step="0.5" inputmode="decimal"></div>
+    <div><label for="dd-discdays">Discount days (Y)</label><input type="number" id="dd-discdays" value="10" min="0" step="1" inputmode="numeric"></div>
+    <div><label for="dd-net">Net days (N)</label><input type="number" id="dd-net" value="30" min="1" step="1" inputmode="numeric"></div>
+    <div><label for="dd-amount">Invoice amount ($) <span class="help">Optional, for the discount math</span></label><input type="number" id="dd-amount" min="0" step="0.01" inputmode="decimal"></div>
+  </div>
+</div>
+</form>
+<div id="dd-errors" class="errors" role="alert" hidden></div>
+<div id="dd-out" class="result" aria-live="polite">
+  <div id="dd-result"></div>
+  <h3>Reminder dates</h3>
+  <div class="tablewrap"><table><thead><tr><th scope="col">Reminder</th><th scope="col">Date</th><th scope="col">Note</th></tr></thead><tbody id="dd-rem"></tbody></table></div>
+  <p class="note">Reminders before the due date move to the Friday before a weekend; overdue reminders move to the Monday after. The due date itself is not moved. Public holidays are not included.</p>
+  <div class="btnrow"><button type="button" id="dd-copy" class="secondary">Copy dates</button></div>
+  <p class="disclaimer">Examples and templates, not legal or financial advice. Confirm your payment terms in your agreement.</p>
+</div>
+<h2>Invoice number builder</h2>
+<form id="in-form" novalidate>
+<div class="grid two">
+  <div><label for="in-prefix">Prefix</label><input type="text" id="in-prefix" value="INV" autocomplete="off"></div>
+  <div><label for="in-client">Client code <span class="help">Optional, for example ACME</span></label><input type="text" id="in-client" autocomplete="off"></div>
+  <div><label class="check"><input type="checkbox" id="in-year" checked> Include the year</label><label class="check" style="margin-top:8px"><input type="checkbox" id="in-month"> Include the month</label><span class="help">Taken from the invoice date above.</span></div>
+  <div><label for="in-start">Starting number</label><input type="number" id="in-start" value="1" min="0" step="1" inputmode="numeric"></div>
+  <div><label for="in-digits">Digits</label><select id="in-digits"><option value="3">3 (001)</option><option value="4" selected>4 (0001)</option><option value="5">5 (00001)</option></select></div>
+  <div><label for="in-sep">Separator</label><select id="in-sep"><option value="dash" selected>Dash (-)</option><option value="none">None</option><option value="slash">Slash (/)</option></select></div>
+</div>
+</form>
+<div id="in-errors" class="errors" role="alert" hidden></div>
+<div class="result"><p class="note">Your next 5 invoice numbers</p><ol id="in-list"></ol>
+<p><strong>Three rules:</strong> every number is unique, numbers go in order, and a number is never reused, even for a cancelled invoice.</p>
+<p class="note">Some places have rules about invoice numbering. Check yours.</p></div>
+</div>
+<div class="cta">
+<p class="main"><a href="https://www.etsy.com/listing/4638917832?utm_source=site&amp;utm_medium=tool&amp;utm_campaign=invoice-due-date-calculator&amp;utm_content=inline" rel="noopener" data-goatcounter-click="click-etsy-invoice-template" data-product="invoice-template">Invoice Template</a> (Excel .xlsx) with a client list and invoice log, <span data-price="invoice-template">$6</span> on Etsy.</p>
+<p>Track every due date and payment: <a href="https://www.etsy.com/listing/4638902019?utm_source=site&amp;utm_medium=tool&amp;utm_campaign=invoice-due-date-calculator&amp;utm_content=inline" rel="noopener" data-goatcounter-click="click-etsy-invoice-tracker" data-product="invoice-tracker">Invoice Tracker &amp; Payment Log</a>, <span data-price="invoice-tracker">$12</span>. Or the <a href="https://www.etsy.com/listing/4638940493?utm_source=site&amp;utm_medium=tool&amp;utm_campaign=invoice-due-date-calculator&amp;utm_content=inline" rel="noopener" data-goatcounter-click="click-etsy-invoicing-time-bundle" data-product="invoicing-time-bundle">Invoicing &amp; Time Bundle</a>, <span data-price="invoicing-time-bundle">$29</span>.</p>
+<p><a href="https://noeno17.gumroad.com/l/jeedew?utm_source=site&amp;utm_medium=tool&amp;utm_campaign=invoice-due-date-calculator&amp;utm_content=inline" rel="noopener" data-goatcounter-click="click-leadmagnet">Free: 3 Emails to Rescue a Late Invoice</a></p>
+<p>Read next: <a href="/get-paid-kit/guides/net-30-payment-terms/">Net 30 payment terms explained, with worked dates</a></p>
+</div>
+<h2>What the terms mean</h2>
+<ul>
+<li><strong>Due on receipt:</strong> payment is due when the client gets the invoice.</li>
+<li><strong>Net 7, Net 15, Net 30, Net 45, Net 60:</strong> payment is due that many calendar days after the invoice date.</li>
+<li><strong>2/10 Net 30:</strong> the client may take 2% off if they pay within 10 days; otherwise the full amount is due in 30 days. On $2,000 invoiced on December 21, 2026, the discount deadline is Thursday, December 31, the discount is $40.00 and the early payment is $1,960.00.</li>
+</ul>
+<p>The cost of skipping a discount is shown as a yearly rate: (X / (100 - X)) x (365 / (N - Y)). For 2/10 Net 30 that is 2 / 98 x 365 / 20, or 37.2% a year. It shows how much an early-payment discount is worth to the client who takes it.</p>
+<p>Once you know the due date, the <a href="/get-paid-kit/tools/late-invoice-email-generator/">late invoice email generator</a> writes the reminder for each date, and the <a href="/get-paid-kit/guides/late-invoice-email/">late invoice email guide</a> shows the whole schedule worked through.</p>
+
+<h2 class="faq-h" id="questions">Questions</h2><dl class="faq"><dt>Does Net 30 start on the invoice date?</dt><dd>Usually it means 30 days from the invoice date, but confirm in your agreement. Some agreements count from delivery or from when the client receives the invoice.</dd><dt>Do weekends count?</dt><dd>Yes. Net terms count calendar days, so weekends are included. If the due date lands on a weekend, payment often lands on the next business day, which is why the calculator flags weekend dates.</dd><dt>How should I number my invoices?</dt><dd>Keep numbers unique, in order and never reused. A prefix and the year, such as INV-2027-0001, keeps them easy to sort. Some places have rules about invoice numbering, so check yours.</dd></dl>
+</main>
+<footer class="site"><div class="wrap"><nav aria-label="Footer"><a href="/get-paid-kit/tools/">Free tools</a><a href="/get-paid-kit/guides/">Guides</a><a href="/get-paid-kit/about/">About</a><a href="/get-paid-kit/privacy/">Privacy</a><a href="https://www.etsy.com/shop/GetPaidKitCo?utm_source=site&amp;utm_medium=tool&amp;utm_campaign=invoice-due-date-calculator&amp;utm_content=footer" rel="noopener" data-goatcounter-click="click-etsy-shop">Etsy shop</a><a href="https://noeno17.gumroad.com?utm_source=site&amp;utm_medium=tool&amp;utm_campaign=invoice-due-date-calculator&amp;utm_content=footer" rel="noopener" data-goatcounter-click="click-gumroad-store">Gumroad store</a><a href="https://noeno17.gumroad.com/l/jeedew?utm_source=site&amp;utm_medium=tool&amp;utm_campaign=invoice-due-date-calculator&amp;utm_content=footer" rel="noopener" data-goatcounter-click="click-leadmagnet">Free: 3 Emails to Rescue a Late Invoice</a></nav><p>Examples and templates, not legal or financial advice.</p><p>Spreadsheet templates are Excel (.xlsx) files. &copy; Get Paid Kit</p></div></footer>
+<script src="/get-paid-kit/assets/dates.js"></script>
+<script src="/get-paid-kit/assets/site.js"></script>
+<script src="/get-paid-kit/assets/tool-duedate.js"></script>
+
+</body>
+</html>

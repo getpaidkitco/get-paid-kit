@@ -1,0 +1,13 @@
+# Copy of growth/site-seo/banned-terms.txt (Growth Lead). Keep in sync.
+google sheets
+sheets
+numbers app
+libreoffice
+lawyer-reviewed
+lawyer reviewed
+attorney-reviewed
+the get paid system
+michael
+booz
+clearance
+punished3ntropy

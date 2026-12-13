@@ -1,0 +1,98 @@
+// Headless browser test: fills each tool with the spec's test values, checks the DOM, watches network requests, takes screenshots.
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import puppeteer from "puppeteer-core";
+const ROOT = "/workspace/get-paid-kit-site";
+const OUT = "/workspace/site-tools-work/shots";
+fs.mkdirSync(OUT, { recursive: true });
+const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".png": "image/png", ".ico": "image/x-icon", ".json": "application/json", ".xml": "application/xml", ".txt": "text/plain" };
+const server = http.createServer((req, res) => {
+  let u = decodeURIComponent(req.url.split("?")[0]);
+  if (!u.startsWith("/get-paid-kit/")) { res.writeHead(404); return res.end("nf"); }
+  let f = path.join(ROOT, u.slice("/get-paid-kit".length));
+  if (f.endsWith("/")) f += "index.html";
+  if (!fs.existsSync(f)) { res.writeHead(404); return res.end("nf"); }
+  res.writeHead(200, { "content-type": types[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(res);
+}).listen(8765);
+const B = "http://127.0.0.1:8765/get-paid-kit";
+const browser = await puppeteer.launch({ executablePath: "/usr/bin/google-chrome", headless: "new", args: ["--no-sandbox", "--disable-gpu"] });
+let pass = 0, fail = 0; const log = [];
+const eq = (n, got, want) => { const ok = typeof want === "string" ? String(got).includes(want) : got === want; ok ? pass++ : fail++; log.push((ok ? "PASS " : "FAIL ") + n + (ok ? "" : ": got " + JSON.stringify(got) + " want " + JSON.stringify(want))); };
+const external = [], consoleErrors = [];
+async function open(p, width) {
+  const page = await browser.newPage();
+  await page.setViewport({ width: width || 1280, height: 900 });
+  page.on("request", (r) => { if (!r.url().startsWith("http://127.0.0.1:8765/") && !r.url().startsWith("data:")) external.push(p + " -> " + r.url()); });
+  page.on("console", (m) => { if (m.type() === "error") consoleErrors.push(p + ": " + m.text()); });
+  page.on("pageerror", (e) => consoleErrors.push(p + ": " + e.message));
+  await page.goto(B + p, { waitUntil: "networkidle0" });
+  return page;
+}
+const setv = (page, id, v) => page.evaluate((id, v) => { const el = document.getElementById(id); if (el.type === "checkbox") el.checked = v; else el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); }, id, v);
+const text = (page, sel) => page.$eval(sel, (e) => e.value !== undefined && e.tagName !== "DIV" && e.tagName !== "TBODY" && e.tagName !== "P" && e.tagName !== "OL" ? e.value : e.innerText);
+
+// Tool 1
+let pg = await open("/tools/late-invoice-email-generator/");
+for (const [id, v] of [["le-you", "Sam Rivera"], ["le-client", "Dana Cole"], ["le-inv", "1042"], ["le-amount", "1850"], ["le-due", "2027-02-05"], ["le-today", "2027-02-08"]]) await setv(pg, id, v);
+await pg.click("button[type=submit]");
+eq("T1 status", await text(pg, "#le-status"), "3 days overdue. Stage: First overdue");
+eq("T1 body", await text(pg, "#le-body"), "Invoice 1042 for $1,850.00, which was due on February 5, 2027");
+const sched = await text(pg, "#le-sched");
+for (const d of ["Tue Feb 2, 2027", "Fri Feb 5, 2027", "Mon Feb 8, 2027", "Fri Feb 19, 2027"]) eq("T1 schedule " + d, sched, d);
+await setv(pg, "le-fee", true);
+eq("T1 fee", await text(pg, "#le-body"), "A late fee of 1.5% per month ($27.75) applies");
+eq("T1 fee warning visible", await pg.$eval("#le-feewarn", (e) => !e.hidden), true);
+eq("T1 mailto shown", await pg.$eval("#le-mailto", (e) => !e.hidden && e.href.startsWith("mailto:")), true);
+await pg.screenshot({ path: OUT + "/tool1-late-invoice-email-generator.png", fullPage: true });
+await pg.close();
+pg = await open("/tools/late-invoice-email-generator/", 390);
+for (const [id, v] of [["le-you", "Sam Rivera"], ["le-client", "Dana Cole"], ["le-inv", "1042"], ["le-amount", "1850"], ["le-due", "2027-02-05"], ["le-today", "2027-02-08"]]) await setv(pg, id, v);
+await pg.click("button[type=submit]");
+await pg.screenshot({ path: OUT + "/tool1-mobile-390.png", fullPage: true }); await pg.close();
+
+// Tool 2 (defaults)
+pg = await open("/tools/freelance-hourly-rate-calculator/");
+eq("T2 hourly", await text(pg, "#rc-hourly"), "$83.28"); eq("T2 floor", await text(pg, "#rc-floor"), "$75.71");
+eq("T2 day", await text(pg, "#rc-day"), "$499.69"); eq("T2 week", await text(pg, "#rc-week"), "$2,082.03");
+const steps = await text(pg, "#rc-steps");
+for (const v of ["1,150 h", "$81,066.67", "$87,066.67", "$95,773.33"]) eq("T2 step " + v, steps, v);
+const wi = await text(pg, "#rc-whatif");
+for (const v of ["$138.80", "$104.10", "$83.28", "$69.40"]) eq("T2 what-if " + v, wi, v);
+await setv(pg, "rc-round", "5"); eq("T2 round $5", await text(pg, "#rc-hourly-rounded"), "$85.00");
+await setv(pg, "rc-round", "0");
+await pg.screenshot({ path: OUT + "/tool2-freelance-hourly-rate-calculator.png", fullPage: true }); await pg.close();
+
+// Tool 3
+pg = await open("/tools/invoice-due-date-calculator/");
+await setv(pg, "dd-date", "2026-12-21"); await setv(pg, "dd-terms", "30");
+eq("T3 due", await text(pg, "#dd-result"), "Due Wednesday, January 20, 2027");
+const rem = await text(pg, "#dd-rem");
+for (const v of ["Fri Jan 15, 2027", "Moved from Sun Jan 17", "Wed Jan 20, 2027", "Mon Jan 25, 2027", "Moved from Sat Jan 23", "Wed Feb 3, 2027"]) eq("T3 reminder " + v, rem, v);
+await pg.screenshot({ path: OUT + "/tool3-invoice-due-date-calculator-net30.png", fullPage: true });
+await setv(pg, "dd-terms", "discount"); await setv(pg, "dd-amount", "2000");
+const dr = await text(pg, "#dd-result");
+for (const v of ["Thursday, December 31, 2026", "Discount: $40.00", "Paid early: $1,960.00", "37.2% a year"]) eq("T3 discount " + v, dr, v);
+await setv(pg, "dd-date", "2027-01-04");
+eq("T3 invoice numbers", await text(pg, "#in-list"), "INV-2027-0001");
+eq("T3 invoice numbers 5", await text(pg, "#in-list"), "INV-2027-0005");
+await pg.screenshot({ path: OUT + "/tool3-invoice-due-date-calculator-discount.png", fullPage: true }); await pg.close();
+
+// Tool 4 (defaults)
+pg = await open("/tools/freelance-tax-set-aside-calculator/");
+const tv = { "#tx-net": "$60,000.00", "#tx-total": "$15,000.00", "#tx-q": "$3,750.00", "#tx-m": "$1,250.00", "#tx-eff": "19.23%", "#tx-perpay": "$384.62",
+  "#tx-se-earn": "$55,410.00", "#tx-se-ss": "$6,870.84", "#tx-se-med": "$1,606.89", "#tx-se-total": "$8,477.73", "#tx-se-pct": "14.13%" };
+for (const [s, v] of Object.entries(tv)) eq("T4 " + s, await text(pg, s), v);
+eq("T4 warn hidden at 25%", await pg.$eval("#tx-warn", (e) => e.hidden), true);
+await setv(pg, "tx-pct", "10"); eq("T4 warn shown at 10%", await pg.$eval("#tx-warn", (e) => !e.hidden), true); await setv(pg, "tx-pct", "25");
+await pg.screenshot({ path: OUT + "/tool4-freelance-tax-set-aside-calculator.png", fullPage: true }); await pg.close();
+
+// Guide + home + indexes
+for (const [p, n] of [["/guides/late-invoice-email/", "guide1-late-invoice-email"], ["/", "home"], ["/tools/", "tools-index"], ["/guides/price-a-freelance-project/", "guide6-price-a-freelance-project"]]) {
+  pg = await open(p); await pg.screenshot({ path: OUT + "/" + n + ".png", fullPage: true }); await pg.close();
+}
+await browser.close(); server.close();
+console.log(log.filter((l) => l.startsWith("FAIL")).join("\n"));
+console.log(pass + " passed, " + fail + " failed");
+console.log("external requests: " + (external.length ? external.join("\n") : "none"));
+console.log("console errors: " + (consoleErrors.length ? consoleErrors.join("\n") : "none"));
