@@ -19,7 +19,8 @@ const changed = execSync("git -C " + JSON.stringify(ROOT) + " diff --name-only o
   .concat(execSync("git -C " + JSON.stringify(ROOT) + " ls-files --others --exclude-standard", { encoding: "utf8" }).split("\n"))
   .map((s) => s.trim()).filter(Boolean);
 const uniq = [...new Set(changed)];
-const pinsTouched = uniq.filter((f) => f.startsWith("pins/"));
+const base = execSync("git -C " + JSON.stringify(ROOT) + " merge-base HEAD origin/main", { encoding: "utf8" }).trim();
+const pinsTouched = execSync("git -C " + JSON.stringify(ROOT) + " diff --name-only " + base + " -- pins/", { encoding: "utf8" }).split("\n").concat(execSync("git -C " + JSON.stringify(ROOT) + " ls-files --others --exclude-standard -- pins/", { encoding: "utf8" }).split("\n")).map((s) => s.trim()).filter(Boolean);
 if (pinsTouched.length) fail("pins/", "files under pins/ changed: " + pinsTouched.join(", "));
 const textFiles = uniq.filter((f) => /\.(html|js|mjs|css|json|txt|xml|md)$/.test(f) && fs.existsSync(ROOT + f));
 
@@ -33,6 +34,13 @@ for (const f of textFiles) {
   lines.forEach((line, i) => { const low = line.toLowerCase(); for (const t of banned) if (low.includes(t)) { bannedHits++; fail(f + ":" + (i + 1), 'banned term "' + t + '"'); } });
 }
 info.push("banned-term scan: " + textFiles.length + " new/changed text files, " + banned.length + " terms, " + bannedHits + " hits");
+
+// 2b. No crossed-out or reference prices anywhere on the site
+for (const f of textFiles) {
+  if (!/\.(html|css)$/.test(f)) continue;
+  const s = fs.readFileSync(ROOT + f, "utf8");
+  for (const re of [/line-through/i, /<\/?(s|del|strike)[\s>]/i, /class="(was|old-price|compare-at)"/i]) if (re.test(s)) fail(f, "crossed-out or reference price pattern: " + re);
+}
 
 // 3. Page checks
 const pages = textFiles.filter((f) => f.endsWith(".html") && !f.startsWith("site-src/"));
@@ -63,9 +71,10 @@ for (const f of pages) {
     if (/^https?:\/\//.test(href)) {
       if (/etsy\.com\/(listing|shop\/GetPaidKitCo)|gumroad\.com/.test(href)) {
         productLinks++;
-        const med = isHome ? null : section;
+        const med = isHome ? "page" : section;
         const ok = new RegExp("utm_source=site&utm_medium=" + (med || "(tool|guide|page)") + "&utm_campaign=[a-z0-9-]+").test(href);
-        if (!ok) { if (isHome) warn(f, "existing home link without UTM (product cards left unchanged per step 9): " + href); else fail(f, "outbound store link without the UTM pattern: " + href); }
+        if (!ok) fail(f, "outbound store link without the UTM pattern: " + href);
+        if (isHome && !/utm_source=site&utm_medium=page&utm_campaign=home(&utm_content=(inline|footer))?$/.test(href)) fail(f, "home link has wrong UTM values: " + href);
         if (!isHome && !/data-goatcounter-click="[a-z0-9-]+"/.test(tag)) fail(f, "store link without data-goatcounter-click: " + href);
         if (!isHome && !/rel="noopener"/.test(tag)) fail(f, "store link without rel=noopener: " + href);
       }
