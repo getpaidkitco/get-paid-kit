@@ -151,6 +151,30 @@ for (const pth of ["/tools/late-invoice-email-generator/", "/tools/freelance-hou
   await pg2.close();
 }
 
+// Follow-up: heading order, visible "Last checked", "Not tax advice" on the rate pages, and tool h2 styling matches the old h3 size
+for (const pth of ["/tools/late-invoice-email-generator/", "/tools/freelance-hourly-rate-calculator/", "/tools/invoice-due-date-calculator/", "/tools/freelance-tax-set-aside-calculator/"]) {
+  const pg3 = await open(pth);
+  const lv = await pg3.evaluate(() => [...document.querySelectorAll("main h1, main h2, main h3, main h4")].map((h) => +h.tagName[1]));
+  let jump = false; for (let i = 1; i < lv.length; i++) if (lv[i] > lv[i - 1] + 1) jump = true;
+  eq("FU heading order has no jump on " + pth, jump, false);
+  const styled = await pg3.evaluate(() => [...document.querySelectorAll(".tool h2")].every((h) => getComputedStyle(h).fontSize === "17.6px"));
+  eq("FU tool h2 keeps the old h3 size on " + pth, styled, true);
+  await pg3.close();
+}
+for (const pth of ["/tools/freelance-hourly-rate-calculator/", "/tools/freelance-tax-set-aside-calculator/"]) {
+  const pg4 = await open(pth);
+  eq("FU visible Last checked on " + pth, await pg4.evaluate(() => [...document.querySelectorAll("main p.meta")].some((e) => /^By Get Paid Kit\. Last checked: /.test(e.innerText) && e.getBoundingClientRect().height > 0)), true);
+  await pg4.close();
+}
+{
+  const pg5 = await open("/tools/freelance-hourly-rate-calculator/");
+  eq("FU Not tax advice on rate calculator hint", await pg5.evaluate(() => document.body.innerText.includes("Your own number. Not tax advice; ask a tax professional.")), true);
+  await pg5.close();
+  const pg6 = await open("/guides/freelance-hourly-rate/");
+  eq("FU Not tax advice on rate guide", await pg6.evaluate(() => document.body.innerText.includes("shows how to find it. Not tax advice.")), true);
+  await pg6.close();
+}
+
 // Guide + home + indexes
 for (const [p, n] of [["/guides/late-invoice-email/", "guide1-late-invoice-email"], ["/", "home"], ["/tools/", "tools-index"], ["/guides/price-a-freelance-project/", "guide6-price-a-freelance-project"]]) {
   pg = await open(p); await pg.screenshot({ path: OUT + "/" + n + ".png", fullPage: true }); await pg.close();

@@ -84,3 +84,6 @@ footer.site nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:12px}
 
 .shot{margin:20px 0}
 .shot img{display:block;width:100%;max-width:1200px;height:auto;border:1px solid #E5E7EB;border-radius:8px}
+
+/* h2 inside a tool result keeps the old h3 look (F11: no H1 to H3 jump) */
+.tool h2{font-size:1.1rem;margin:24px 0 8px}
