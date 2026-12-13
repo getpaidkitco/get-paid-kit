@@ -6,18 +6,18 @@ Spreadsheet format: Excel (.xlsx). Digital download, one-time purchase. Prices $
 Templates are examples, not legal or financial advice. Tax content: Not tax advice. For organizing only; confirm amounts and dates with a tax professional or the IRS.
 
 ## Free tools
-- [Late Invoice Email Generator](https://noeno17.github.io/get-paid-kit/tools/late-invoice-email-generator/): Fill in the invoice details and get a ready-to-send reminder for before the due date, due today or overdue. Free, no sign-up, runs in your browser.
-- [Freelance Hourly Rate Calculator](https://noeno17.github.io/get-paid-kit/tools/freelance-hourly-rate-calculator/): Work out the hourly and day rate you need from your take-home goal, costs, benefits, time off and billable hours. Free, with the formula shown.
-- [Invoice Due Date Calculator and Invoice Number Builder](https://noeno17.github.io/get-paid-kit/tools/invoice-due-date-calculator/): Enter an invoice date and terms like Net 30 or 2/10 Net 30 to get the due date, discount deadline and reminder dates. Plus an invoice number builder.
-- [Freelance Tax Set-Aside Calculator](https://noeno17.github.io/get-paid-kit/tools/freelance-tax-set-aside-calculator/): See how much to move to tax savings per payment, month and quarter at the percentage you choose, with the US self-employment tax formula. Not tax advice.
+- [Late Invoice Email Generator](https://getpaidkitco.com/tools/late-invoice-email-generator/): Fill in the invoice details and get a ready-to-send reminder for before the due date, due today or overdue. Free, no sign-up, runs in your browser.
+- [Freelance Hourly Rate Calculator](https://getpaidkitco.com/tools/freelance-hourly-rate-calculator/): Work out the hourly and day rate you need from your take-home goal, costs, benefits, time off and billable hours. Free, with the formula shown.
+- [Invoice Due Date Calculator and Invoice Number Builder](https://getpaidkitco.com/tools/invoice-due-date-calculator/): Enter an invoice date and terms like Net 30 or 2/10 Net 30 to get the due date, discount deadline and reminder dates. Plus an invoice number builder.
+- [Freelance Tax Set-Aside Calculator](https://getpaidkitco.com/tools/freelance-tax-set-aside-calculator/): See how much to move to tax savings per payment, month and quarter at the percentage you choose, with the US self-employment tax formula. Not tax advice.
 
 ## Guides
-- [Late Invoice Email: 4 Examples You Can Copy](https://noeno17.github.io/get-paid-kit/guides/late-invoice-email/): Wording for a late invoice email at four stages, with a worked schedule, subject lines and when a late fee is worth mentioning. Copy and adapt.
-- [How to Calculate Your Freelance Hourly Rate](https://noeno17.github.io/get-paid-kit/guides/freelance-hourly-rate/): A step-by-step freelance hourly rate formula with real numbers: take-home goal, benefits, costs, time off and billable hours, worked to a final rate.
-- [How Much to Set Aside for Freelance Taxes](https://noeno17.github.io/get-paid-kit/guides/freelance-taxes-set-aside/): Work out your own set-aside number with a worked US example: self-employment tax math, a percentage per payment and quarterly totals. Not tax advice.
-- [Net 30 Payment Terms Explained](https://noeno17.github.io/get-paid-kit/guides/net-30-payment-terms/): What Net 30 and 2/10 Net 30 mean, how to count the due date, and what an early-payment discount really costs, with worked dates and dollar amounts.
-- [Unpaid Invoice: What to Do, Day by Day](https://noeno17.github.io/get-paid-kit/guides/unpaid-invoice-what-to-do/): A day-by-day plan for an unpaid freelance invoice: reminders, a firm follow-up, pausing work and next steps, with a worked $4,200 example.
-- [How to Price a Freelance Project (and Protect It From Scope Creep)](https://noeno17.github.io/get-paid-kit/guides/price-a-freelance-project/): Turn an hours estimate into a fixed price with contingency and a deposit, then protect it from scope creep with a change order. Worked numbers included.
+- [Late Invoice Email: 4 Examples You Can Copy](https://getpaidkitco.com/guides/late-invoice-email/): Wording for a late invoice email at four stages, with a worked schedule, subject lines and when a late fee is worth mentioning. Copy and adapt.
+- [How to Calculate Your Freelance Hourly Rate](https://getpaidkitco.com/guides/freelance-hourly-rate/): A step-by-step freelance hourly rate formula with real numbers: take-home goal, benefits, costs, time off and billable hours, worked to a final rate.
+- [How Much to Set Aside for Freelance Taxes](https://getpaidkitco.com/guides/freelance-taxes-set-aside/): Work out your own set-aside number with a worked US example: self-employment tax math, a percentage per payment and quarterly totals. Not tax advice.
+- [Net 30 Payment Terms Explained](https://getpaidkitco.com/guides/net-30-payment-terms/): What Net 30 and 2/10 Net 30 mean, how to count the due date, and what an early-payment discount really costs, with worked dates and dollar amounts.
+- [Unpaid Invoice: What to Do, Day by Day](https://getpaidkitco.com/guides/unpaid-invoice-what-to-do/): A day-by-day plan for an unpaid freelance invoice: reminders, a firm follow-up, pausing work and next steps, with a worked $4,200 example.
+- [How to Price a Freelance Project (and Protect It From Scope Creep)](https://getpaidkitco.com/guides/price-a-freelance-project/): Turn an hours estimate into a fixed price with contingency and a deposit, then protect it from scope creep with a change order. Worked numbers included.
 
 ## Shops
 - Etsy: https://www.etsy.com/shop/GetPaidKitCo

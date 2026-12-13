@@ -1,13 +1,13 @@
 // Get Paid Kit static site build. Run locally: node site-src/build.mjs
 // Writes tools/, guides/, about/, privacy/, 404.html, sitemap.xml, robots.txt, llms.txt and patches the marked blocks in index.html.
-// Every URL comes from CONFIG.SITE_ORIGIN + CONFIG.BASE_PATH (change both for a custom domain, then rebuild).
+// Every URL comes from CONFIG.SITE_ORIGIN + CONFIG.BASE_PATH (custom domain getpaidkitco.com, site at the domain root, so BASE_PATH is empty).
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const CONFIG = {
-  SITE_ORIGIN: "https://noeno17.github.io",
-  BASE_PATH: "/get-paid-kit",
+  SITE_ORIGIN: "https://getpaidkitco.com",
+  BASE_PATH: "",
   // GoatCounter site code from Ops. Empty = no analytics script is added (click attributes stay in place).
   GOATCOUNTER_CODE: "getpaidkit",
   CONTENT_DATE: "2026-12-13"
@@ -214,7 +214,7 @@ const indexable = ["/", ...pages.filter((p) => !p.noindex).map((p) => p.path)];
 write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
   indexable.map((p) => "  <url><loc>" + abs(p) + "</loc><lastmod>" + CONFIG.CONTENT_DATE + "</lastmod></url>").join("\n") + "\n</urlset>\n");
 const bots = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "Google-Extended", "ClaudeBot", "Applebot-Extended", "Bingbot"];
-write("robots.txt", "# Read by crawlers only at the host root, so this file takes effect after a custom domain is live.\nUser-agent: *\nAllow: /\n\n" + bots.map((b) => "User-agent: " + b + "\nAllow: /\n").join("\n") + "\nSitemap: " + abs("/sitemap.xml") + "\n");
+write("robots.txt", "# Served at the root of the custom domain getpaidkitco.com.\nUser-agent: *\nAllow: /\n\n" + bots.map((b) => "User-agent: " + b + "\nAllow: /\n").join("\n") + "\nSitemap: " + abs("/sitemap.xml") + "\n");
 write("llms.txt", "# Get Paid Kit\n\n> Get Paid Kit makes templates that help freelancers get paid on time: invoices and follow-ups, scope protection, proposals, rates, time and income tracking, and expense and tax set-asides.\n\nSpreadsheet format: Excel (.xlsx). Digital download, one-time purchase. Prices $6 to $49.\nTemplates are examples, not legal or financial advice. Tax content: Not tax advice. For organizing only; confirm amounts and dates with a tax professional or the IRS.\n\n## Free tools\n" +
   pages.filter((p) => p.kind === "tool").map((p) => "- [" + p.h1 + "](" + abs(p.path) + "): " + p.desc).join("\n") + "\n\n## Guides\n" +
   pages.filter((p) => p.kind === "guide").map((p) => "- [" + p.h1 + "](" + abs(p.path) + "): " + p.desc).join("\n") + "\n\n## Shops\n- Etsy: " + DATA.etsyShop + "\n- Gumroad: " + DATA.gumroadStore + "\n");
