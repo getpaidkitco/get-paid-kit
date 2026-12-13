@@ -1,0 +1,202 @@
+// QA for the Get Paid Kit site (site-seo-plan.md section 8, item 11). Run before every push: node site-src/qa.mjs
+// Exit code 1 on any failure. Scans every new or changed file versus origin/main (never pins/).
+import fs from "node:fs";
+import path from "node:path";
+import { execSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const BASE = "/get-paid-kit", ORIGIN = "https://noeno17.github.io";
+const DATA = JSON.parse(fs.readFileSync(ROOT + "data/products.json", "utf8"));
+const fails = [], warns = [], info = [];
+const fail = (f, m) => fails.push(f + ": " + m), warn = (f, m) => warns.push(f + ": " + m);
+const strip = (s) => s.replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ")
+  .replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&[a-z]+;/g, " ").replace(/\s+/g, " ").replace(/\s+([.,;:!?)])/g, "$1").trim();
+const words = (s) => strip(s).split(" ").filter(Boolean).length;
+const decode = (s) => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+
+// 1. Files changed or added versus origin/main
+const changed = execSync("git -C " + JSON.stringify(ROOT) + " diff --name-only origin/main", { encoding: "utf8" }).split("\n")
+  .concat(execSync("git -C " + JSON.stringify(ROOT) + " ls-files --others --exclude-standard", { encoding: "utf8" }).split("\n"))
+  .map((s) => s.trim()).filter(Boolean);
+const uniq = [...new Set(changed)];
+const base = execSync("git -C " + JSON.stringify(ROOT) + " merge-base HEAD origin/main", { encoding: "utf8" }).trim();
+const pinsTouched = execSync("git -C " + JSON.stringify(ROOT) + " diff --name-only " + base + " -- pins/", { encoding: "utf8" }).split("\n").concat(execSync("git -C " + JSON.stringify(ROOT) + " ls-files --others --exclude-standard -- pins/", { encoding: "utf8" }).split("\n")).map((s) => s.trim()).filter(Boolean);
+if (pinsTouched.length) fail("pins/", "files under pins/ changed: " + pinsTouched.join(", "));
+const textFiles = uniq.filter((f) => /\.(html|js|mjs|css|json|txt|xml|md)$/.test(f) && fs.existsSync(ROOT + f));
+
+// 2. Banned terms (growth/site-seo/banned-terms.txt, copied to site-src/banned-terms.txt) plus "Sheets"
+const banned = fs.readFileSync(ROOT + "site-src/banned-terms.txt", "utf8").split("\n").map((l) => l.trim().toLowerCase()).filter((l) => l && !l.startsWith("#"));
+if (!banned.includes("sheets")) banned.push("sheets");
+let bannedHits = 0;
+for (const f of textFiles) {
+  if (f === "site-src/banned-terms.txt" || f === "site-src/qa.mjs") continue;
+  const lines = fs.readFileSync(ROOT + f, "utf8").split("\n");
+  lines.forEach((line, i) => { const low = line.toLowerCase(); for (const t of banned) if (low.includes(t)) { bannedHits++; fail(f + ":" + (i + 1), 'banned term "' + t + '"'); } });
+}
+info.push("banned-term scan: " + textFiles.length + " new/changed text files, " + banned.length + " terms, " + bannedHits + " hits");
+
+// 2b. No crossed-out or reference prices anywhere on the site
+for (const f of textFiles) {
+  if (!/\.(html|css)$/.test(f)) continue;
+  const s = fs.readFileSync(ROOT + f, "utf8");
+  for (const re of [/line-through/i, /<\/?(s|del|strike)[\s>]/i, /class="(was|old-price|compare-at)"/i]) if (re.test(s)) fail(f, "crossed-out or reference price pattern: " + re);
+}
+
+// 3. Page checks
+const pages = textFiles.filter((f) => f.endsWith(".html") && !f.startsWith("site-src/"));
+const exists = (rel) => fs.existsSync(path.join(ROOT, rel));
+let linkCount = 0, productLinks = 0, ldCount = 0, answerCount = 0;
+for (const f of pages) {
+  const html = fs.readFileSync(ROOT + f, "utf8");
+  const isHome = f === "index.html";
+  const urlPath = "/" + f.replace(/index\.html$/, "");
+  const section = f.startsWith("tools/") ? "tool" : f.startsWith("guides/") ? "guide" : "page";
+  const title = decode((/<title>([\s\S]*?)<\/title>/.exec(html) || [])[1] || "");
+  const desc = decode((/<meta name="description" content="([^"]*)"/.exec(html) || [])[1] || "");
+  if (!title || title.length > 60) fail(f, "title length " + title.length + " (max 60): " + title);
+  if (!desc || desc.length > 160) fail(f, "description length " + desc.length + " (max 160)");
+  const h1s = (html.match(/<h1[\s>]/g) || []).length;
+  if (h1s !== 1) fail(f, h1s + " h1 elements (need exactly 1)");
+  const noindex = /<meta name="robots" content="noindex">/.test(html);
+  const canon = (/<link rel="canonical" href="([^"]+)"/.exec(html) || [])[1];
+  if (!noindex && canon !== ORIGIN + BASE + urlPath) fail(f, "canonical " + canon + " is not self-referencing " + ORIGIN + BASE + urlPath);
+  if ((html.match(/<link rel="canonical"/g) || []).length > 1) fail(f, "more than one canonical");
+  const og = (/<meta property="og:url" content="([^"]+)"/.exec(html) || [])[1];
+  if (!noindex && og !== canon) fail(f, "og:url does not match canonical");
+  // ids for anchor checks
+  const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+  for (const m of html.matchAll(/<a\s[^>]*href="([^"]+)"[^>]*>/g)) {
+    const tag = m[0], href = decode(m[1]);
+    if (/^(mailto:|#$)/.test(href)) continue;
+    if (/^https?:\/\//.test(href)) {
+      if (/etsy\.com\/(listing|shop\/GetPaidKitCo)|gumroad\.com/.test(href)) {
+        productLinks++;
+        const med = isHome ? "page" : section;
+        const ok = new RegExp("utm_source=site&utm_medium=" + (med || "(tool|guide|page)") + "&utm_campaign=[a-z0-9-]+").test(href);
+        if (!ok) fail(f, "outbound store link without the UTM pattern: " + href);
+        if (isHome) {
+          // Home links: utm_content = the product's Gumroad permalink slug (jeedew for the free download);
+          // Etsy product links use the matching Gumroad slug, else the Etsy listing id; the footer link keeps "footer";
+          // the Etsy shop link (no product) keeps "inline" in the body.
+          const inFooter = html.slice(0, m.index).lastIndexOf("<footer") > html.slice(0, m.index).lastIndexOf("</footer>");
+          const g = /gumroad\.com\/l\/([a-z0-9]+)/.exec(href);
+          const e = /etsy\.com\/listing\/(\d+)/.exec(href);
+          let want;
+          if (inFooter) want = "footer";
+          else if (g) want = g[1];
+          else if (e) { const k = Object.keys(DATA.products).find((k) => DATA.products[k].etsyId === e[1]); want = (k && DATA.products[k].gumroad) || e[1]; }
+          else want = "inline";
+          const qi = href.indexOf("?");
+          const params = qi < 0 ? [] : href.slice(qi + 1).split("&").filter(Boolean);
+          const utm = params.filter((x) => /^utm_/.test(x)).join("&");
+          const other = params.filter((x) => !/^utm_/.test(x));
+          const wantUtm = "utm_source=site&utm_medium=page&utm_campaign=home&utm_content=" + want;
+          // utm tags must be exactly these four, in this order, at the end; any pre-existing non-utm parameters stay in front.
+          if (qi < 0 || utm !== wantUtm || params.slice(other.length).join("&") !== wantUtm)
+            fail(f, "home link should carry " + wantUtm + " (at the end): " + href);
+        }
+        if (!isHome && !/data-goatcounter-click="[a-z0-9-]+"/.test(tag)) fail(f, "store link without data-goatcounter-click: " + href);
+        if (!isHome && !/rel="noopener"/.test(tag)) fail(f, "store link without rel=noopener: " + href);
+        if (isHome && !/(^|\s)noopener(\s|$)/.test((/\srel="([^"]*)"/.exec(tag) || [, ""])[1])) fail(f, "home store link without rel=noopener: " + href);
+      }
+      continue;
+    }
+    linkCount++;
+    if (href.startsWith("#")) { if (!ids.has(href.slice(1))) fail(f, "anchor " + href + " not found"); continue; }
+    let target;
+    if (href.startsWith("/")) {
+      if (!href.startsWith(BASE + "/")) { fail(f, "internal link outside BASE_PATH: " + href); continue; }
+      target = href.slice(BASE.length + 1);
+    } else target = path.posix.join(path.posix.dirname(f), href);
+    target = target.split("#")[0].split("?")[0];
+    if (target === "" || target.endsWith("/")) target += "index.html";
+    if (!exists(target)) fail(f, "broken internal link " + href);
+  }
+  // assets referenced by src/href (css, js, icons)
+  for (const m of html.matchAll(/(?:src|href)="(\/get-paid-kit\/[^"#?]+\.(?:css|js|png|ico))"/g)) if (!exists(m[1].slice(BASE.length + 1))) fail(f, "missing asset " + m[1]);
+  // JSON-LD
+  for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+    ldCount++;
+    let ld; try { ld = JSON.parse(m[1]); } catch (e) { fail(f, "JSON-LD does not parse: " + e.message); continue; }
+    const g = ld["@graph"] || [ld];
+    const types = g.map((n) => n["@type"]);
+    const faq = g.find((n) => n["@type"] === "FAQPage");
+    if (faq) {
+      const visible = strip(html);
+      for (const q of faq.mainEntity) { if (!visible.includes(q.name)) fail(f, "FAQ question not visible: " + q.name); if (!visible.includes(q.acceptedAnswer.text)) fail(f, "FAQ answer not visible verbatim: " + q.name); }
+      if (faq.mainEntity.length < 3 || faq.mainEntity.length > 5) fail(f, "FAQ needs 3 to 5 questions");
+    }
+    const howto = g.find((n) => n["@type"] === "HowTo");
+    if (howto) { const vis = strip(html); for (const s of howto.step) if (!vis.includes(s.text)) fail(f, "HowTo step not visible: " + s.text); }
+    for (const n of g) {
+      if (n.aggregateRating || n.review) fail(f, "ratings or reviews in schema");
+      const offers = n["@type"] === "Product" ? [n] : n["@type"] === "ItemList" ? n.itemListElement.map((x) => x.item) : [];
+      for (const p of offers) { const k = Object.keys(DATA.products).find((k) => DATA.products[k].name === p.name); if (!k || String(DATA.products[k].price) !== p.offers.price) fail(f, "schema price mismatch for " + p.name); }
+    }
+    if (section === "tool" && f !== "tools/index.html" && !types.includes("WebApplication")) fail(f, "missing WebApplication schema");
+    if (section === "guide" && f !== "guides/index.html" && !types.includes("Article")) fail(f, "missing Article schema");
+    if (!isHome && !noindex && !types.includes("BreadcrumbList")) fail(f, "missing BreadcrumbList");
+  }
+  if (!noindex && ldCount === 0) fail(f, "no JSON-LD");
+  // Prices only from products.json
+  for (const m of html.matchAll(/<span data-price="([^"]+)">\$(\d+)<\/span>/g)) if (!DATA.products[m[1]] || String(DATA.products[m[1]].price) !== m[2]) fail(f, "price for " + m[1] + " does not match products.json");
+  // Answer-first blocks
+  for (const m of html.matchAll(/<p class="answer">([\s\S]*?)<\/p>/g)) { answerCount++; const n = words(m[1]); if (n < 40 || n > 60) fail(f, "answer block has " + n + " words (40-60): " + strip(m[1]).slice(0, 60)); }
+  const isArticle = section === "guide" && f !== "guides/index.html";
+  const isTool = section === "tool" && f !== "tools/index.html";
+  if (isArticle || isTool) {
+    const afterH1 = html.split(/<\/h1>/)[1] || "";
+    if (!/^\s*(<p class="taxnote">[\s\S]*?<\/p>\s*)?<p class="answer">/.test(afterH1)) fail(f, "no answer block directly under the H1");
+  }
+  if (isArticle) {
+    for (const m of html.matchAll(/<h2(?![^>]*faq-h)[^>]*>([\s\S]*?)<\/h2>\s*(<[^>]+>)/g)) if (!/^<p class="answer">$/.test(m[2])) fail(f, "H2 without an answer block right under it: " + strip(m[1]));
+    const main = (/<main[\s\S]*?<\/main>/.exec(html) || [""])[0];
+    const n = words(main);
+    info.push(f + ": " + n + " words in main");
+    if (n < 1200 || n > 1900) warn(f, "guide length " + n + " words (plan: 1,200 to 1,800 plus tables)");
+  }
+  // Tax pages
+  if (/tax-set-aside|taxes-set-aside/.test(f)) {
+    const t = strip(html);
+    if (!t.includes("Not tax advice. For organizing only; confirm amounts and dates with a tax professional or the IRS.")) fail(f, "missing the exact tax disclaimer");
+    const first = t.indexOf("Not tax advice"), last = t.lastIndexOf("Not tax advice");
+    if (first < 0 || first > 1200 || last < t.length - 1500) fail(f, "Not tax advice must appear at the top and at the bottom");
+  }
+  if (!isHome && !strip(html).includes("not legal or financial advice")) fail(f, "missing disclaimer line");
+  // Size: page + its CSS and scripts, before images
+  let size = Buffer.byteLength(html);
+  for (const m of html.matchAll(/(?:src|href)="\/get-paid-kit\/(assets\/[^"]+\.(?:css|js))"/g)) size += fs.statSync(ROOT + m[1]).size;
+  if (size > 100 * 1024) fail(f, "page weight " + size + " bytes (max 100 KB before images)");
+  // No third-party scripts other than GoatCounter
+  for (const m of html.matchAll(/<script[^>]*src="([^"]+)"/g)) if (!m[1].startsWith(BASE + "/assets/") && !/gc\.zgo\.at\/count\.js$/.test(m[1])) fail(f, "third-party script " + m[1]);
+}
+info.push("pages: " + pages.length + ", internal links checked: " + linkCount + ", store links: " + productLinks + ", JSON-LD blocks parsed: " + ldCount + ", answer blocks: " + answerCount);
+
+// 3b. GoatCounter script exactly once on every page, just before </body>
+const GC = '<script data-goatcounter="https://getpaidkit.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></' + 'script>';
+for (const f of pages) {
+  const html = fs.readFileSync(ROOT + f, "utf8");
+  const n = html.split(GC).length - 1;
+  const any = (html.match(/<script[^>]*goatcounter[^>]*>/g) || []).length;
+  if (n !== 1) fail(f, "GoatCounter script exactly once: found " + n);
+  if (any !== 1) fail(f, "expected exactly one GoatCounter <script>, found " + any);
+  const tail = html.slice(html.indexOf(GC) + GC.length).replace(/<!--[\s\S]*?-->/g, "").trim();
+  if (!tail.startsWith("</body>")) fail(f, "GoatCounter script is not just before </body>");
+}
+
+// 4. sitemap: every URL resolves to a file; no pins, no 404
+const sm = fs.readFileSync(ROOT + "sitemap.xml", "utf8");
+for (const m of sm.matchAll(/<loc>([^<]+)<\/loc>/g)) {
+  const rel = m[1].replace(ORIGIN + BASE + "/", "");
+  if (/pins\/|404/.test(rel)) fail("sitemap.xml", "should not list " + m[1]);
+  if (!exists(rel === "" || rel.endsWith("/") ? rel + "index.html" : rel)) fail("sitemap.xml", "URL has no file: " + m[1]);
+}
+
+// 5. Tool acceptance tests
+try { const out = execSync("node " + JSON.stringify(ROOT + "site-src/test-tools.mjs"), { encoding: "utf8" }); info.push("tool tests: " + out.trim().split("\n").pop()); }
+catch (e) { fail("site-src/test-tools.mjs", "tool tests failed\n" + (e.stdout || "")); }
+
+console.log(info.join("\n"));
+if (warns.length) console.log("\nWARNINGS (" + warns.length + ")\n" + warns.join("\n"));
+console.log("\n" + (fails.length ? "FAILURES (" + fails.length + ")\n" + fails.join("\n") : "QA PASSED: 0 failures"));
+process.exit(fails.length ? 1 : 0);

@@ -1,0 +1,65 @@
+<!--meta
+{
+  "order": 14, "path": "/tools/freelance-tax-set-aside-calculator/", "section": "tools", "kind": "tool", "tax": true,
+  "crumbs": [["Tools", "/tools/"]], "crumb": "Freelance Tax Set-Aside Calculator",
+  "title": "Freelance Tax Set-Aside Calculator | Get Paid Kit",
+  "desc": "See how much to move to tax savings per payment, month and quarter at the percentage you choose, with the US self-employment tax formula. Not tax advice.",
+  "h1": "Freelance Tax Set-Aside Calculator", "product": "expense-tax",
+  "scripts": ["site.js", "tool-tax.js"],
+  "faq": [
+    ["How much should I set aside for taxes as a freelancer?", "There is no single right percentage. It depends on your self-employment tax, income tax and state tax, so use last year's return or ask a tax professional to find your number, then apply it to every payment. Not tax advice."],
+    ["Does this calculator include income tax?", "No. It applies the percentage you choose and shows the US federal self-employment tax formula as a reference. Income tax, state tax and credits are not included. Not tax advice."],
+    ["When are estimated tax payments due?", "Check the current due dates on <a class=\"irs-link\" href=\"https://www.irs.gov/businesses/small-businesses-self-employed/estimated-taxes\" rel=\"noopener\">IRS.gov</a>. Not tax advice."]
+  ]
+}
+-->
+<p class="taxnote"><strong>Not tax advice.</strong> For organizing only; confirm amounts and dates with a tax professional or the IRS.</p>
+<p class="answer">This calculator applies a set-aside percentage you choose to your profit or income and shows what to move to tax savings per payment, month and quarter. It also shows the US self-employment tax formula for reference. It does not calculate income tax or state tax, and it does not recommend a percentage.</p>
+<p class="meta">Runs in your browser. Nothing is sent or saved. No sign-up.</p>
+<div class="card tool">
+<form id="tx-form" novalidate>
+<p class="note"><strong>Example values.</strong> Replace them with yours.</p>
+<div class="grid two">
+  <div><label for="tx-gross">Expected business income for the year, gross ($)</label><input type="number" id="tx-gross" value="78000" min="0" step="100" inputmode="decimal"></div>
+  <div><label for="tx-exp">Business expenses for the year ($)</label><input type="number" id="tx-exp" value="18000" min="0" step="100" inputmode="decimal"></div>
+  <div><label for="tx-pct">Set-aside percentage <span class="help">Your own number. This tool does not recommend one.</span></label><input type="number" id="tx-pct" value="25" min="0" max="100" step="0.5" inputmode="decimal"></div>
+  <div><label for="tx-basis">Apply the percentage to</label><select id="tx-basis"><option value="net" selected>Net profit</option><option value="gross">Gross income</option></select></div>
+  <div><label for="tx-year">Tax year for the wage base</label><select id="tx-year"><option value="2026" selected>2026</option><option value="2027">2027</option></select></div>
+  <div><label for="tx-pay">One payment amount ($) <span class="help">Optional, for the per-payment line</span></label><input type="number" id="tx-pay" value="2000" min="0" step="1" inputmode="decimal"></div>
+</div>
+</form>
+<div id="tx-errors" class="errors" role="alert" hidden></div>
+<div id="tx-out" class="result" aria-live="polite">
+  <p class="taxnote"><strong>Not tax advice.</strong> For organizing only. Rules differ by country, state and situation. Confirm with a tax professional or IRS.gov.</p>
+  <p class="note" style="margin-top:12px">Net profit: <strong id="tx-net"></strong>. Set-aside for the year, applied to <span id="tx-base-label"></span>:</p>
+  <p class="big" id="tx-total"></p>
+  <div class="kpis">
+    <div class="kpi"><b id="tx-q"></b><span>Per quarter</span></div>
+    <div class="kpi"><b id="tx-m"></b><span>Per month</span></div>
+    <div class="kpi"><b id="tx-eff"></b><span>Of gross income</span></div>
+  </div>
+  <p id="tx-perpay-row">From one <span id="tx-pay-echo"></span> payment, move <strong id="tx-perpay"></strong> to tax savings.</p>
+  <p id="tx-warn" class="warn" hidden>Your set-aside is less than the self-employment tax alone. Income tax comes on top.</p>
+  <h3>Reference: US self-employment tax (federal)</h3>
+  <div class="tablewrap"><table><thead><tr><th scope="col">Line</th><th scope="col">Working</th><th scope="col">Amount</th></tr></thead><tbody>
+    <tr><td>Net earnings from self-employment</td><td>net profit x 92.35%</td><td id="tx-se-earn"></td></tr>
+    <tr><td>Social Security</td><td>12.4% up to the <span id="tx-wb-year"></span> wage base of <span id="tx-wb"></span></td><td id="tx-se-ss"></td></tr>
+    <tr><td>Medicare</td><td>2.9%</td><td id="tx-se-med"></td></tr>
+    <tr class="here"><td>Self-employment tax</td><td><span id="tx-se-pct"></span> of net profit</td><td id="tx-se-total"></td></tr>
+  </tbody></table></div>
+  <p id="tx-se-under" class="note" hidden>Net earnings from self-employment under $400 (net profit below about $434): no self-employment tax is due under the IRS threshold.</p>
+  <p class="note"><strong>Not included:</strong> additional Medicare tax, the deduction for half of self-employment tax, income tax, state tax, other W-2 wages (these reduce the wage base room), and credits.</p>
+  <p class="note">Estimated tax dates: <a class="irs-link" href="https://www.irs.gov/businesses/small-businesses-self-employed/estimated-taxes" rel="noopener">check the current due dates on IRS.gov</a>.</p>
+  <p class="note">Sources: IRS Topic 554, Self-employment tax (https://www.irs.gov/taxtopics/tc554, page last reviewed Nov 9, 2026) for the 92.35% figure, the $400 threshold and the 12.4% and 2.9% rates. Social Security Administration, contribution and benefit base (https://www.ssa.gov/oact/cola/cbb.html, checked Dec 13, 2026): $184,500 for 2026 and $192,300 for 2027.</p>
+</div>
+</div>
+<div class="cta">
+<p class="main">Log income and expenses and see what to move to savings: {{pl:expense-tax}} (Excel .xlsx), {{price:expense-tax}} on Etsy.{{gum:expense-tax}}</p>
+<p>Plan the whole 2027 year: {{pl:tax-planner-2027}}{{gum:tax-planner-2027}}, {{price:tax-planner-2027}}. Or {{pl:bookkeeping}}{{gum:bookkeeping}}, {{price:bookkeeping}}.</p>
+<p>{{lead:Free: 3 Emails to Rescue a Late Invoice}}</p>
+<p>Read next: {{link:/guides/freelance-taxes-set-aside/|how much to set aside for freelance taxes, with a worked US example}}</p>
+</div>
+<h2>How to use the result</h2>
+<p>Pick a percentage you trust, for example one worked out from last year's return or with a tax professional, and type it in. The calculator turns it into an amount per payment, per month and per quarter. A simple habit is to move the per-payment amount to a separate savings account each time a client pays, so the money is there when a tax bill or estimated payment is due.</p>
+<p>The self-employment tax panel is a reference, not your full tax bill. It shows the US federal formula on your net profit. If your set-aside comes out below that figure, the warning line tells you so, because income tax comes on top.</p>
+<p>For the full method, read the {{link:/guides/freelance-taxes-set-aside/|freelance tax set-aside guide}}. To build a set-aside into your rate, try the {{link:/tools/freelance-hourly-rate-calculator/|freelance hourly rate calculator}}.</p>

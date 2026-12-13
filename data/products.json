@@ -1,0 +1,140 @@
+{
+  "_note": "Prices from site-seo-plan.md section 4.9. Ops must confirm against live Etsy listings on launch day. Pages read prices only from this file.",
+  "currency": "USD",
+  "products": {
+    "invoice-kit": {
+      "name": "Invoice Follow-Up Kit",
+      "etsyId": "4638667246",
+      "price": 24,
+      "gumroad": "cwzqex"
+    },
+    "scope-pack": {
+      "name": "Scope-Creep Protection Pack",
+      "etsyId": "4638668006",
+      "price": 24,
+      "gumroad": "texwar"
+    },
+    "proposal-pack": {
+      "name": "Proposal Generator Pack",
+      "etsyId": "4638668724",
+      "price": 24,
+      "gumroad": "kpkqci"
+    },
+    "get-paid-system": {
+      "name": "Get Paid System",
+      "etsyId": "4638669366",
+      "price": 49,
+      "gumroad": "nsjgzq"
+    },
+    "rate-calculator": {
+      "name": "Freelance Rate Calculator",
+      "etsyId": "4638670556",
+      "price": 12,
+      "gumroad": "ojects"
+    },
+    "client-crm": {
+      "name": "Client CRM & Pipeline Tracker",
+      "etsyId": "4638671130",
+      "price": 14,
+      "gumroad": "vjxnk"
+    },
+    "expense-tax": {
+      "name": "Expense & Tax Set-Aside Tracker",
+      "etsyId": "4638671748",
+      "price": 12,
+      "gumroad": "xitdii"
+    },
+    "time-tracker": {
+      "name": "Time Tracker to Invoice",
+      "etsyId": "4638675831",
+      "price": 12,
+      "gumroad": "wxueni"
+    },
+    "project-planner": {
+      "name": "Project Planner & Deadline Tracker",
+      "etsyId": "4638672908",
+      "price": 12,
+      "gumroad": "ljovko"
+    },
+    "income-goal": {
+      "name": "Freelance Income Goal Planner",
+      "etsyId": "4638676977",
+      "price": 10,
+      "gumroad": "ynjrum"
+    },
+    "tax-planner-2027": {
+      "name": "2027 Freelance Income & Tax Set-Aside Planner",
+      "etsyId": "4638894018",
+      "price": 18,
+      "gumroad": "bbtob"
+    },
+    "invoice-tracker": {
+      "name": "Invoice Tracker & Payment Log",
+      "etsyId": "4638902019",
+      "price": 12,
+      "gumroad": "nvsawu"
+    },
+    "bookkeeping": {
+      "name": "Freelancer Bookkeeping: Income & Expense Tracker",
+      "etsyId": "4638910621",
+      "price": 14,
+      "gumroad": "gytvau"
+    },
+    "gantt": {
+      "name": "Gantt Chart Project Tracker",
+      "etsyId": "4638910708",
+      "price": 12,
+      "gumroad": "whala"
+    },
+    "invoice-template": {
+      "name": "Freelance Invoice Template",
+      "etsyId": "4638917832",
+      "price": 6,
+      "gumroad": "freelance-invoice-template"
+    },
+    "timesheet": {
+      "name": "Billable Hours Timesheet",
+      "etsyId": "4638927863",
+      "price": 10,
+      "gumroad": "billable-hours-timesheet"
+    },
+    "hourly-rate": {
+      "name": "Hourly Rate Calculator",
+      "etsyId": "4638927724",
+      "price": 10,
+      "gumroad": "hourly-rate-calculator"
+    },
+    "pace-tracker-2027": {
+      "name": "2027 Weekly Income Pace Tracker",
+      "etsyId": "4638931758",
+      "price": 10,
+      "gumroad": "2027-income-goal-planner"
+    },
+    "invoicing-time-bundle": {
+      "name": "Invoicing & Time Bundle",
+      "etsyId": "4638940493",
+      "price": 29,
+      "gumroad": "invoicing-time-bundle"
+    },
+    "pricing-proposals-bundle": {
+      "name": "Pricing & Proposals Bundle",
+      "etsyId": "4638938410",
+      "price": 29,
+      "gumroad": "pricing-proposals-bundle"
+    },
+    "client-project-bundle": {
+      "name": "Client & Project Tracker Bundle",
+      "etsyId": "4638940946",
+      "price": 24,
+      "gumroad": null
+    }
+  },
+  "leadmagnet": {
+    "name": "3 Emails to Rescue a Late Invoice",
+    "url": "https://noeno17.gumroad.com/l/jeedew"
+  },
+  "etsyShop": "https://www.etsy.com/shop/GetPaidKitCo",
+  "gumroadStore": "https://noeno17.gumroad.com",
+  "pinterest": "https://www.pinterest.com/noeno17/",
+  "x": "https://x.com/VR_Entropy"
+}

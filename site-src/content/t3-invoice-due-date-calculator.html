@@ -1,0 +1,73 @@
+<!--meta
+{
+  "order": 13, "path": "/tools/invoice-due-date-calculator/", "section": "tools", "kind": "tool",
+  "crumbs": [["Tools", "/tools/"]], "crumb": "Invoice Due Date Calculator",
+  "title": "Invoice Due Date Calculator (Net 30) | Get Paid Kit",
+  "desc": "Enter an invoice date and terms like Net 30 or 2/10 Net 30 to get the due date, discount deadline and reminder dates. Plus an invoice number builder.",
+  "h1": "Invoice Due Date Calculator and Invoice Number Builder", "product": "invoice-template",
+  "scripts": ["dates.js", "site.js", "tool-duedate.js"],
+  "faq": [
+    ["Does Net 30 start on the invoice date?", "Usually it means 30 days from the invoice date, but confirm in your agreement. Some agreements count from delivery or from when the client receives the invoice."],
+    ["Do weekends count?", "Yes. Net terms count calendar days, so weekends are included. If the due date lands on a weekend, payment may land on the next business day, which is why the calculator flags weekend dates."],
+    ["How should I number my invoices?", "Keep numbers unique, in order and never reused. A prefix and the year, such as INV-2027-0001, keeps them easy to sort. Some places have rules about invoice numbering, so check yours."]
+  ]
+}
+-->
+<p class="answer">To find an invoice due date, add the payment term's number of calendar days to the invoice date. Net 30 on an invoice dated December 21, 2026 is due Wednesday, January 20, 2027. Enter your date and terms below for the due date, any discount deadline and four dated reminders.</p>
+<p class="meta">Runs in your browser. Nothing is sent or saved. No sign-up.</p>
+<div class="card tool">
+<h2 style="margin-top:0">Due date</h2>
+<form id="dd-form" novalidate>
+<div class="grid two">
+  <div><label for="dd-date">Invoice date</label><input type="date" id="dd-date"></div>
+  <div><label for="dd-terms">Payment terms</label><select id="dd-terms"><option value="receipt">Due on receipt</option><option value="7">Net 7</option><option value="15">Net 15</option><option value="30" selected>Net 30</option><option value="45">Net 45</option><option value="60">Net 60</option><option value="custom">Custom number of days</option><option value="discount">Early-payment discount (X/Y Net N)</option></select></div>
+</div>
+<div id="dd-custom-wrap" hidden style="margin-top:14px"><label for="dd-custom">Days after the invoice date</label><input type="number" id="dd-custom" value="21" min="0" step="1" inputmode="numeric"></div>
+<div id="dd-disc-wrap" hidden style="margin-top:14px">
+  <div class="grid two">
+    <div><label for="dd-discpct">Discount % (X)</label><input type="number" id="dd-discpct" value="2" min="0" step="0.5" inputmode="decimal"></div>
+    <div><label for="dd-discdays">Discount days (Y)</label><input type="number" id="dd-discdays" value="10" min="0" step="1" inputmode="numeric"></div>
+    <div><label for="dd-net">Net days (N)</label><input type="number" id="dd-net" value="30" min="1" step="1" inputmode="numeric"></div>
+    <div><label for="dd-amount">Invoice amount ($) <span class="help">Optional, for the discount math</span></label><input type="number" id="dd-amount" min="0" step="0.01" inputmode="decimal"></div>
+  </div>
+</div>
+</form>
+<div id="dd-errors" class="errors" role="alert" hidden></div>
+<div id="dd-out" class="result" aria-live="polite">
+  <div id="dd-result"></div>
+  <h3>Reminder dates</h3>
+  <div class="tablewrap"><table><thead><tr><th scope="col">Reminder</th><th scope="col">Date</th><th scope="col">Note</th></tr></thead><tbody id="dd-rem"></tbody></table></div>
+  <p class="note">Reminders before the due date move to the Friday before a weekend; overdue reminders move to the Monday after. The due date itself is not moved. Public holidays are not included.</p>
+  <div class="btnrow"><button type="button" id="dd-copy" class="secondary">Copy dates</button></div>
+  <p class="disclaimer">Examples and templates, not legal or financial advice. Confirm your payment terms in your agreement.</p>
+</div>
+<h2>Invoice number builder</h2>
+<form id="in-form" novalidate>
+<div class="grid two">
+  <div><label for="in-prefix">Prefix</label><input type="text" id="in-prefix" value="INV" autocomplete="off"></div>
+  <div><label for="in-client">Client code <span class="help">Optional, for example ACME</span></label><input type="text" id="in-client" autocomplete="off"></div>
+  <div><label class="check"><input type="checkbox" id="in-year" checked> Include the year</label><label class="check" style="margin-top:8px"><input type="checkbox" id="in-month"> Include the month</label><span class="help">Taken from the invoice date above.</span></div>
+  <div><label for="in-start">Starting number</label><input type="number" id="in-start" value="1" min="0" step="1" inputmode="numeric"></div>
+  <div><label for="in-digits">Digits</label><select id="in-digits"><option value="3">3 (001)</option><option value="4" selected>4 (0001)</option><option value="5">5 (00001)</option></select></div>
+  <div><label for="in-sep">Separator</label><select id="in-sep"><option value="dash" selected>Dash (-)</option><option value="none">None</option><option value="slash">Slash (/)</option></select></div>
+</div>
+</form>
+<div id="in-errors" class="errors" role="alert" hidden></div>
+<div class="result"><p class="note">Your next 5 invoice numbers</p><ol id="in-list"></ol>
+<p><strong>Three rules:</strong> every number is unique, numbers go in order, and a number is never reused, even for a cancelled invoice.</p>
+<p class="note">Some places have rules about invoice numbering. Check yours.</p></div>
+</div>
+<div class="cta">
+<p class="main">{{pl:invoice-template|Invoice Template}}{{gum:invoice-template}} (Excel .xlsx) with a client list and invoice log, {{price:invoice-template}} on Etsy.</p>
+<p>Track every due date and payment: {{pl:invoice-tracker}}{{gum:invoice-tracker}}, {{price:invoice-tracker}}. Or the {{pl:invoicing-time-bundle}}{{gum:invoicing-time-bundle}}, {{price:invoicing-time-bundle}}.</p>
+<p>{{lead:Free: 3 Emails to Rescue a Late Invoice}}</p>
+<p>Read next: {{link:/guides/net-30-payment-terms/|Net 30 payment terms explained, with worked dates}}</p>
+</div>
+<h2>What the terms mean</h2>
+<ul>
+<li><strong>Due on receipt:</strong> payment is due when the client gets the invoice.</li>
+<li><strong>Net 7, Net 15, Net 30, Net 45, Net 60:</strong> payment is due that many calendar days after the invoice date.</li>
+<li><strong>2/10 Net 30:</strong> the client may take 2% off if they pay within 10 days; otherwise the full amount is due in 30 days. On $2,000 invoiced on December 21, 2026, the discount deadline is Thursday, December 31, the discount is $40.00 and the early payment is $1,960.00.</li>
+</ul>
+<p>The cost of skipping a discount is shown as a yearly rate: (X / (100 - X)) x (365 / (N - Y)). For 2/10 Net 30 that is 2 / 98 x 365 / 20, or 37.2% a year. It shows how much an early-payment discount is worth to the client who takes it.</p>
+<p>Once you know the due date, the {{link:/tools/late-invoice-email-generator/|late invoice email generator}} writes the reminder for each date, and the {{link:/guides/late-invoice-email/|late invoice email guide}} shows the whole schedule worked through.</p>
