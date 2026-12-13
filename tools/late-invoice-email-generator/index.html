@@ -37,7 +37,7 @@
 <form id="le-form" novalidate>
 <div class="grid two">
   <div><label for="le-you">Your name or business</label><input type="text" id="le-you" autocomplete="off" required></div>
-  <div><label for="le-client">Client name</label><input type="text" id="le-client" autocomplete="off" required></div>
+  <div><label for="le-client">Client name <span class="help">Used in the greeting. A first name works too.</span></label><input type="text" id="le-client" autocomplete="off" required></div>
   <div><label for="le-inv">Invoice number</label><input type="text" id="le-inv" autocomplete="off" required></div>
   <div><label for="le-amount">Amount</label><div class="inline"><select id="le-cur" aria-label="Currency" style="flex:0 0 84px"><option value="USD">$</option><option value="EUR">&euro;</option><option value="GBP">&pound;</option></select><input type="number" id="le-amount" min="0.01" step="0.01" inputmode="decimal" required></div></div>
   <div><label for="le-due">Due date</label><input type="date" id="le-due" required></div>

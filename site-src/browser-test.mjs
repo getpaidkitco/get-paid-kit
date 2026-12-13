@@ -85,7 +85,27 @@ const tv = { "#tx-net": "$60,000.00", "#tx-total": "$15,000.00", "#tx-q": "$3,75
 for (const [s, v] of Object.entries(tv)) eq("T4 " + s, await text(pg, s), v);
 eq("T4 warn hidden at 25%", await pg.$eval("#tx-warn", (e) => e.hidden), true);
 await setv(pg, "tx-pct", "10"); eq("T4 warn shown at 10%", await pg.$eval("#tx-warn", (e) => !e.hidden), true); await setv(pg, "tx-pct", "25");
-await pg.screenshot({ path: OUT + "/tool4-freelance-tax-set-aside-calculator.png", fullPage: true }); await pg.close();
+await pg.screenshot({ path: OUT + "/tool4-freelance-tax-set-aside-calculator.png", fullPage: true });
+// M4: threshold after the 92.35% step
+await setv(pg, "tx-gross", "420"); await setv(pg, "tx-exp", "0");
+eq("T4 M4 net 420 SE tax", await text(pg, "#tx-se-total"), "$0.00");
+eq("T4 M4 note visible", await pg.$eval("#tx-se-under", (e) => !e.hidden), true);
+eq("T4 M4 note text", await text(pg, "#tx-se-under"), "Net earnings from self-employment under $400 (net profit below about $434)");
+await pg.screenshot({ path: OUT + "/tool4-tax-threshold-net420.png", fullPage: true });
+await setv(pg, "tx-gross", "434");
+eq("T4 M4 net 434 SE tax", await text(pg, "#tx-se-total"), "$61.32");
+eq("T4 M4 note hidden at 434", await pg.$eval("#tx-se-under", (e) => e.hidden), true);
+await setv(pg, "tx-gross", "78000"); await setv(pg, "tx-exp", "18000");
+await pg.close();
+
+// N1: stage-4 confirm date moved off a weekend. today Wed Feb 24, 2027 -> +3 = Sat Feb 27 -> Mon Mar 1
+pg = await open("/tools/late-invoice-email-generator/");
+for (const [id, v] of [["le-you", "Sam Rivera"], ["le-client", "Dana Cole"], ["le-inv", "1042"], ["le-amount", "1850"], ["le-due", "2027-02-05"], ["le-today", "2027-02-24"]]) await setv(pg, id, v);
+await pg.click("button[type=submit]");
+eq("T1 N1 stage", await text(pg, "#le-status"), "Second follow-up");
+eq("T1 N1 confirm date", await text(pg, "#le-body"), "Could you confirm by March 1, 2027");
+await pg.screenshot({ path: OUT + "/tool1-stage4-confirm-date.png", fullPage: true }); await pg.close();
+
 
 // Guide + home + indexes
 for (const [p, n] of [["/guides/late-invoice-email/", "guide1-late-invoice-email"], ["/", "home"], ["/tools/", "tools-index"], ["/guides/price-a-freelance-project/", "guide6-price-a-freelance-project"]]) {

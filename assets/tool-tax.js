@@ -11,7 +11,7 @@
     var total = base * i.pct / 100;
     var eff = i.gross > 0 ? total / i.gross : 0;
     var se = { earnings: 0, ss: 0, medicare: 0, total: 0 };
-    if (net >= 400) {
+    if (net * 0.9235 >= 400) {
       se.earnings = net * 0.9235;
       se.ss = 0.124 * Math.min(se.earnings, WAGE_BASE[String(i.year)]);
       se.medicare = 0.029 * se.earnings;
@@ -52,7 +52,7 @@
     $("tx-se-earn").textContent = m(r.se.earnings); $("tx-se-ss").textContent = m(r.se.ss); $("tx-se-med").textContent = m(r.se.medicare);
     $("tx-se-total").textContent = m(r.se.total); $("tx-se-pct").textContent = G.pct(r.sePctOfNet, 2);
     $("tx-wb").textContent = m(r.wageBase).replace(".00", ""); $("tx-wb-year").textContent = i.year;
-    $("tx-se-under").hidden = r.net >= 400;
+    $("tx-se-under").hidden = r.net * 0.9235 >= 400;
     $("tx-warn").hidden = !r.warn;
   }
   document.addEventListener("DOMContentLoaded", function () {

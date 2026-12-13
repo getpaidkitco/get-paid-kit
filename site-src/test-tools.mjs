@@ -93,6 +93,24 @@ const ex = { you: "Sam Rivera", client: "Dana", invoice: "1042", amount: "1850",
   eq("G1 email " + (i + 1) + " text matches generator", pres[i], "Subject: " + g.subject + "\n\n" + g.body);
 });
 
+
+// M4 (PR #1 review): the $400 test applies to net earnings after the 92.35% step. Hand-worked:
+// net 433.14 x 0.9235 = 400.0048 >= 400 -> SE due: SS 400.0048 x 12.4% = 49.60, Medicare x 2.9% = 11.60, total 61.20
+// net 433.13 x 0.9235 = 399.9956 < 400 -> 0. net 420 x 0.9235 = 387.87 -> 0. Boundary net = 400 / 0.9235 = 433.135.
+const se = (net) => GPKTax.compute({ gross: net, expenses: 0, pct: 25, basis: "net", year: "2026", payment: NaN }).se;
+eq("T4 M4 net 420 (old rule would charge)", se(420).total, 0);
+eq("T4 M4 net 433.13", se(433.13).total, 0);
+eq("T4 M4 net 433.14 SE due", G.money(se(433.14).total), "$61.20");
+eq("T4 M4 net 434 SE due", G.money(se(434).total), "$61.32");
+// N1: stage-4 confirm-by date = today + 3, moved to Monday if it lands on a weekend.
+
+const s4 = (today) => GPKLate.generate({ ...base, today });
+// today Wed 2027-02-24 (19 days overdue) -> +3 = Sat Feb 27 -> Mon Mar 1; Thu Feb 25 -> Sun Feb 28 -> Mon Mar 1; Fri Feb 26 -> Mon Mar 1 (unchanged).
+eq("T1 N1 stage is 4", s4("2027-02-24").stage, "overdue2");
+has("T1 N1 confirm date from Wed Feb 24", s4("2027-02-24").body, "Could you confirm by March 1, 2027");
+has("T1 N1 confirm date from Thu Feb 25", s4("2027-02-25").body, "Could you confirm by March 1, 2027");
+has("T1 N1 confirm date from Fri Feb 26", s4("2027-02-26").body, "Could you confirm by March 1, 2027");
+
 console.log(results.join("\n"));
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
