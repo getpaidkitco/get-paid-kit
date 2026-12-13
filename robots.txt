@@ -1,4 +1,4 @@
-# Read by crawlers only at the host root, so this file takes effect after a custom domain is live.
+# Served at the root of the custom domain getpaidkitco.com.
 User-agent: *
 Allow: /
 
@@ -26,4 +26,4 @@ Allow: /
 User-agent: Bingbot
 Allow: /
 
-Sitemap: https://noeno17.github.io/get-paid-kit/sitemap.xml
+Sitemap: https://getpaidkitco.com/sitemap.xml

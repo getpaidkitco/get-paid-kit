@@ -5,7 +5,7 @@ import path from "node:path";
 import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const BASE = "/get-paid-kit", ORIGIN = "https://noeno17.github.io";
+const BASE = "", ORIGIN = "https://getpaidkitco.com";
 const DATA = JSON.parse(fs.readFileSync(ROOT + "data/products.json", "utf8"));
 const fails = [], warns = [], info = [];
 const fail = (f, m) => fails.push(f + ": " + m), warn = (f, m) => warns.push(f + ": " + m);
@@ -113,7 +113,7 @@ for (const f of pages) {
     if (!exists(target)) fail(f, "broken internal link " + href);
   }
   // assets referenced by src/href (css, js, icons)
-  for (const m of html.matchAll(/(?:src|href)="(\/get-paid-kit\/[^"#?]+\.(?:css|js|png|ico))"/g)) if (!exists(m[1].slice(BASE.length + 1))) fail(f, "missing asset " + m[1]);
+  for (const m of html.matchAll(/(?:src|href)="(\/[^"#?\/][^"#?]*\.(?:css|js|png|ico))"/g)) if (!exists(m[1].slice(BASE.length + 1))) fail(f, "missing asset " + m[1]);
   // JSON-LD
   for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
     ldCount++;
@@ -165,7 +165,7 @@ for (const f of pages) {
   if (!isHome && !strip(html).includes("not legal or financial advice")) fail(f, "missing disclaimer line");
   // Size: page + its CSS and scripts, before images
   let size = Buffer.byteLength(html);
-  for (const m of html.matchAll(/(?:src|href)="\/get-paid-kit\/(assets\/[^"]+\.(?:css|js))"/g)) size += fs.statSync(ROOT + m[1]).size;
+  for (const m of html.matchAll(/(?:src|href)="\/(assets\/[^"]+\.(?:css|js))"/g)) size += fs.statSync(ROOT + m[1]).size;
   if (size > 100 * 1024) fail(f, "page weight " + size + " bytes (max 100 KB before images)");
   // No third-party scripts other than GoatCounter
   for (const m of html.matchAll(/<script[^>]*src="([^"]+)"/g)) if (!m[1].startsWith(BASE + "/assets/") && !/gc\.zgo\.at\/count\.js$/.test(m[1])) fail(f, "third-party script " + m[1]);
@@ -190,6 +190,19 @@ for (const m of sm.matchAll(/<loc>([^<]+)<\/loc>/g)) {
   const rel = m[1].replace(ORIGIN + BASE + "/", "");
   if (/pins\/|404/.test(rel)) fail("sitemap.xml", "should not list " + m[1]);
   if (!exists(rel === "" || rel.endsWith("/") ? rel + "index.html" : rel)) fail("sitemap.xml", "URL has no file: " + m[1]);
+}
+
+// 4b. Custom domain base: CNAME file, no github.io or /get-paid-kit/ left in the published files
+if (!fs.existsSync(ROOT + "CNAME") || fs.readFileSync(ROOT + "CNAME", "utf8").trim() !== "getpaidkitco.com") fail("CNAME", "missing or not exactly getpaidkitco.com");
+for (const f of textFiles) {
+  if (f.startsWith("site-src/") || f.startsWith("pins/")) continue;
+  const t = fs.readFileSync(ROOT + f, "utf8");
+  if (/github\.io|\/get-paid-kit(\/|"|$)/.test(t)) fail(f, "still references github.io or /get-paid-kit/");
+}
+for (const [f, re] of [["sitemap.xml", /<loc>([^<]+)<\/loc>/g], ["llms.txt", /\]\((https?:[^)]+)\)/g], ["robots.txt", /Sitemap: (\S+)/g]]) {
+  const t = fs.readFileSync(ROOT + f, "utf8"); let c = 0;
+  for (const m of t.matchAll(re)) { c++; if (!m[1].startsWith(ORIGIN + "/")) fail(f, "URL not on " + ORIGIN + ": " + m[1]); }
+  if (!c) fail(f, "no site URLs found to check");
 }
 
 // 5. Tool acceptance tests

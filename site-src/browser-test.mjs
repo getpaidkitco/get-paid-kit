@@ -9,13 +9,12 @@ fs.mkdirSync(OUT, { recursive: true });
 const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".png": "image/png", ".ico": "image/x-icon", ".json": "application/json", ".xml": "application/xml", ".txt": "text/plain" };
 const server = http.createServer((req, res) => {
   let u = decodeURIComponent(req.url.split("?")[0]);
-  if (!u.startsWith("/get-paid-kit/")) { res.writeHead(404); return res.end("nf"); }
-  let f = path.join(ROOT, u.slice("/get-paid-kit".length));
+  let f = path.join(ROOT, u);
   if (f.endsWith("/")) f += "index.html";
   if (!fs.existsSync(f)) { res.writeHead(404); return res.end("nf"); }
   res.writeHead(200, { "content-type": types[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(res);
 }).listen(8765);
-const B = "http://127.0.0.1:8765/get-paid-kit";
+const B = "http://127.0.0.1:8765";
 const browser = await puppeteer.launch({ executablePath: "/usr/bin/google-chrome", headless: "new", args: ["--no-sandbox", "--disable-gpu"] });
 let pass = 0, fail = 0; const log = [];
 const eq = (n, got, want) => { const ok = typeof want === "string" ? String(got).includes(want) : got === want; ok ? pass++ : fail++; log.push((ok ? "PASS " : "FAIL ") + n + (ok ? "" : ": got " + JSON.stringify(got) + " want " + JSON.stringify(want))); };
