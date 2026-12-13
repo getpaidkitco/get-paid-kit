@@ -19,6 +19,10 @@ Templates are examples, not legal or financial advice. Tax content: Not tax advi
 - [Unpaid Invoice: What to Do, Day by Day](https://getpaidkitco.com/guides/unpaid-invoice-what-to-do/): A day-by-day plan for an unpaid freelance invoice: reminders, a firm follow-up, pausing work and next steps, with a worked $4,200 example.
 - [How to Price a Freelance Project (and Protect It From Scope Creep)](https://getpaidkitco.com/guides/price-a-freelance-project/): Turn an hours estimate into a fixed price with contingency and a deposit, then protect it from scope creep with a change order. Worked numbers included.
 
+## About
+- [About Get Paid Kit](https://getpaidkitco.com/about/): who we are, how the tools work, disclaimers.
+- [Free download: 3 Emails to Rescue a Late Invoice](https://noeno17.gumroad.com/l/jeedew?utm_source=llms&utm_medium=referral&utm_campaign=llms-txt)
+
 ## Shops
-- Etsy: https://www.etsy.com/shop/GetPaidKitCo
-- Gumroad: https://noeno17.gumroad.com
+- Etsy: https://www.etsy.com/shop/GetPaidKitCo?utm_source=llms&utm_medium=referral&utm_campaign=llms-txt
+- Gumroad: https://noeno17.gumroad.com?utm_source=llms&utm_medium=referral&utm_campaign=llms-txt

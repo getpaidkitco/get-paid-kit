@@ -140,6 +140,17 @@ await pg.screenshot({ path: OUT + "/tool1-stage4-confirm-date.png", fullPage: tr
   await pg.close();
 }
 
+// Images: each tool and guide page loads exactly one worked-example image at full size, and og:image points at it
+for (const pth of ["/tools/late-invoice-email-generator/", "/tools/freelance-hourly-rate-calculator/", "/tools/invoice-due-date-calculator/", "/tools/freelance-tax-set-aside-calculator/", "/guides/late-invoice-email/", "/guides/freelance-hourly-rate/", "/guides/freelance-taxes-set-aside/", "/guides/net-30-payment-terms/", "/guides/unpaid-invoice-what-to-do/", "/guides/price-a-freelance-project/"]) {
+  const pg2 = await open(pth);
+  await pg2.evaluate(() => { const i = document.querySelector("main img"); if (i) i.loading = "eager"; });
+  await pg2.waitForFunction(() => { const i = document.querySelector("main img"); return i && i.complete; }, { timeout: 10000 }).catch(() => {});
+  const info = await pg2.evaluate(() => { const i = document.querySelectorAll("main img"); const og = document.querySelector('meta[property="og:image"]').content; return { n: i.length, w: i[0] && i[0].naturalWidth, alt: i[0] && i[0].alt.length > 30, src: i[0] && i[0].src, og }; });
+  eq("IMG one image on " + pth, info.n, 1); eq("IMG loads at 1200px on " + pth, info.w, 1200); eq("IMG has alt on " + pth, info.alt, true);
+  eq("IMG og:image is the page image on " + pth, info.og.endsWith(new URL(info.src).pathname), true);
+  await pg2.close();
+}
+
 // Guide + home + indexes
 for (const [p, n] of [["/guides/late-invoice-email/", "guide1-late-invoice-email"], ["/", "home"], ["/tools/", "tools-index"], ["/guides/price-a-freelance-project/", "guide6-price-a-freelance-project"]]) {
   pg = await open(p); await pg.screenshot({ path: OUT + "/" + n + ".png", fullPage: true }); await pg.close();
