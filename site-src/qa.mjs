@@ -401,11 +401,13 @@ for (const f of ["tools/late-invoice-email-generator/index.html", "tools/freelan
   walk("");
   let gitEmails = [];
   try { gitEmails = execSync("git -C " + JSON.stringify(ROOT) + " log --all --format='%ae%n%ce'", { encoding: "utf8" }).split("\n").map((x) => x.trim().toLowerCase()).filter((x) => x && x !== CONTACT); } catch (e) { gitEmails = []; }
+  const PERSONAL_HANDLE = ["noe", "no17"].join("");
   for (const f of pub) {
     const t = fs.readFileSync(ROOT + f, "utf8");
     const low = t.toLowerCase();
-    if (/noeno17\.gumroad\.com/i.test(t)) fail(f, "contains the retired Gumroad host noeno17.gumroad.com (use getpaidkitco.gumroad.com)");
-    if (/noeno17@gmail\.com/i.test(t)) fail(f, "contains a personal email address (noeno17 at gmail)");
+    if (t.toLowerCase().includes(PERSONAL_HANDLE + ".gumroad.com")) fail(f, "contains the retired Gumroad host " + PERSONAL_HANDLE + ".gumroad.com (use getpaidkitco.gumroad.com)");
+    if (t.toLowerCase().includes(PERSONAL_HANDLE + "@gmail.com")) fail(f, "contains a personal email address (personal handle at gmail)");
+    if (new RegExp("pinterest\\.com/(?:[a-z]{2}/)?" + PERSONAL_HANDLE, "i").test(t)) fail(f, "links to the old personal Pinterest profile (use https://www.pinterest.com/GetPaidKitCo/)");
     if (/[a-z0-9._%+-]+@gmail\.com/i.test(t)) fail(f, "contains a gmail.com address");
     for (const m of t.matchAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g)) {
       const addr = m[0].toLowerCase();
