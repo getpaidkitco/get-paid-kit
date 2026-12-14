@@ -94,7 +94,7 @@ for (const f of pages) {
           // Etsy product links use the matching Gumroad slug, else the Etsy listing id; the footer link keeps "footer";
           // the Etsy shop link (no product) keeps "inline" in the body.
           const inFooter = html.slice(0, m.index).lastIndexOf("<footer") > html.slice(0, m.index).lastIndexOf("</footer>");
-          const g = /gumroad\.com\/l\/([a-z0-9]+)/.exec(href);
+          const g = /gumroad\.com\/l\/([a-z0-9-]+)/.exec(href);
           const e = /etsy\.com\/listing\/(\d+)/.exec(href);
           let want;
           if (inFooter) want = "footer";

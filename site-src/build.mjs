@@ -197,9 +197,29 @@ function patchHome(pages) {
   const rep = (name, content) => {
     const re = new RegExp("(<!-- gpk:" + name + " -->)[\\s\\S]*?(<!-- /gpk:" + name + " -->)");
     if (!re.test(s)) throw new Error("index.html is missing the gpk:" + name + " markers");
-    s = s.replace(re, "$1\n  " + content + "\n  $2");
+    s = s.replace(re, (_m, a, b) => a + "\n  " + content + "\n  " + b);
   };
+  // Home "2027 planning" strip (January plan, Dec 24 item). Order: Pace Tracker, Goal Planner, tax calculator, tax guide, then the bundles.
+  const gumLink = (k) => productUrl(k, "gumroad", "page", "home", P[k].gumroad);
+  const item = (href, name, note, ev, key) => '<li><a href="' + esc(href) + '" rel="noopener"' + (ev ? ' data-goatcounter-click="' + ev + '"' : "") + (key ? ' data-product="' + key + '"' : "") + ">" + esc(name) + "</a>" +
+    (key ? ' <span class="plan-price">' + priceTxt(key) + "</span>" : "") + (note ? '<span class="plan-note">' + note + "</span>" : "") + "</li>";
+  const planning = '<section class="planning" id="planning-2027" aria-labelledby="planning-2027-h">\n' +
+    '      <h2 id="planning-2027-h">2027 planning</h2>\n' +
+    '      <p class="plan-lead">Excel (.xlsx) templates and free resources for planning your 2027 freelance income.</p>\n' +
+    '      <ol class="plan-list">\n        ' + [
+      item(gumLink("pace-tracker-2027"), P["pace-tracker-2027"].name, "Sets monthly targets and shows week by week whether you are ahead or behind.", "click-gumroad-pace-tracker-2027", "pace-tracker-2027"),
+      item(gumLink("income-goal"), P["income-goal"].name, "Splits an annual income goal into monthly targets.", "click-gumroad-income-goal", "income-goal"),
+      item(url("/tools/freelance-tax-set-aside-calculator/"), "Freelance Tax Set-Aside Calculator", "Free browser calculator."),
+      item(url("/guides/freelance-taxes-set-aside/"), "Freelance Taxes: How Much to Set Aside", "Guide with a worked example."),
+      item(gumLink("get-paid-system"), P["get-paid-system"].name, "Bundle.", "click-gumroad-get-paid-system", "get-paid-system"),
+      item(gumLink("client-project-bundle"), P["client-project-bundle"].name, "Bundle: Client CRM &amp; Pipeline Tracker plus Project Planner &amp; Deadline Tracker.", "click-gumroad-client-project-bundle", "client-project-bundle"),
+      item(gumLink("invoicing-time-bundle"), P["invoicing-time-bundle"].name, "Bundle: Time Tracker to Invoice plus Invoice Follow-Up Kit.", "click-gumroad-invoicing-time-bundle", "invoicing-time-bundle"),
+      item(gumLink("pricing-proposals-bundle"), P["pricing-proposals-bundle"].name, "Bundle: Freelance Rate Calculator plus Proposal Generator Pack.", "click-gumroad-pricing-proposals-bundle", "pricing-proposals-bundle")
+    ].join("\n        ") + '\n      </ol>\n' +
+    '      <p class="plan-fine">Templates are examples, not legal or financial advice. <strong>Not tax advice.</strong> For organizing only; confirm amounts and dates with a tax professional or the IRS.</p>\n' +
+    '    </section>';
   rep("head", hd);
+  rep("planning", planning);
   rep("tools", strip);
   rep("footer", '&middot; <a href="' + url("/tools/") + '">Free tools</a> &middot; <a href="' + url("/guides/") + '">Guides</a> &middot; <a href="' + url("/about/") + '">About</a> &middot; <a href="' + url("/privacy/") + '">Privacy</a> &middot; <a href="mailto:' + CONFIG.CONTACT_EMAIL + '">' + CONFIG.CONTACT_EMAIL + '</a>');
   rep("analytics", goat());
