@@ -112,7 +112,7 @@ for (const f of textFiles) {
 // 3. Page checks
 const pages = textFiles.filter((f) => f.endsWith(".html") && !f.startsWith("site-src/"));
 const exists = (rel) => fs.existsSync(path.join(ROOT, rel));
-let linkCount = 0, productLinks = 0, ldCount = 0, answerCount = 0;
+let linkCount = 0, productLinks = 0, ldCount = 0, answerCount = 0, productSchemaCount = 0;
 for (const f of pages) {
   const html = fs.readFileSync(ROOT + f, "utf8");
   const isHome = f === "index.html";
@@ -197,8 +197,36 @@ for (const f of pages) {
     if (howto) { const vis = strip(html); for (const s of howto.step) if (!vis.includes(s.text)) fail(f, "HowTo step not visible: " + s.text); }
     for (const n of g) {
       if (n.aggregateRating || n.review) fail(f, "ratings or reviews in schema");
-      if (n["@type"] === "Product" || n["@type"] === "Offer") fail(f, "Product/Offer structured data is not allowed (we do not sell on-site; prices change during sales)");
-      if (n["@type"] === "ItemList") for (const x of n.itemListElement) { if (x.item || x.offers || !x.name || !/^https:\/\/www\.etsy\.com\/listing\/\d+$/.test(x.url || "")) fail(f, "ItemList entries must be plain ListItems with a name and an Etsy listing URL only"); }
+      if (n["@type"] === "ItemList") {
+        const seen = new Set();
+        for (const x of n.itemListElement || []) {
+          if (!x.item) { if (x.offers || !x.name || !/^https:\/\/www\.etsy\.com\/listing\/\d+$/.test(x.url || "")) fail(f, "plain ItemList entries need a name and an Etsy listing URL only"); continue; }
+          // Product entries (home page): every Product needs a valid Offer and the required descriptive fields, all matching products.json and the visible cards.
+          const it = x.item, label = "ItemList Product " + (it.name || "?");
+          if (it["@type"] !== "Product") { fail(f, label + ": ListItem.item is not a Product"); continue; }
+          const key = Object.keys(DATA.products).find((k) => DATA.products[k].name === it.name);
+          if (!key) { fail(f, label + ": name does not match a products.json product"); continue; }
+          seen.add(key);
+          const pr = DATA.products[key];
+          for (const fld of ["name", "description", "image", "sku", "url"]) if (!it[fld] || typeof it[fld] !== "string") fail(f, label + ": missing " + fld);
+          if (!it.brand || it.brand.name !== "Get Paid Kit") fail(f, label + ": brand is not Get Paid Kit");
+          if (!/^https:\/\/getpaidkitco\.com\//.test(it.image || "")) fail(f, label + ": image is not an absolute site URL");
+          else if (!fs.existsSync(ROOT + it.image.replace("https://getpaidkitco.com/", ""))) fail(f, label + ": image file missing " + it.image);
+          if (it.aggregateRating || it.review) fail(f, label + ": ratings or reviews in product schema");
+          const o = it.offers;
+          if (!o || Array.isArray(o) || o["@type"] !== "Offer") { fail(f, label + ": missing a single Offer"); continue; }
+          if (!(Number(o.price) > 0) || Number(o.price) !== pr.price) fail(f, label + ": offer price " + o.price + " is not the products.json price " + pr.price);
+          if (o.priceCurrency !== "USD") fail(f, label + ": offer priceCurrency is not USD");
+          if (!/^https:\/\/schema\.org\/InStock$/.test(o.availability || "")) fail(f, label + ": offer availability is not InStock");
+          if (!/^https:\/\/schema\.org\/NewCondition$/.test(o.itemCondition || "")) fail(f, label + ": offer itemCondition is not NewCondition");
+          if (o.url !== "https://getpaidkitco.gumroad.com/l/" + pr.gumroad) fail(f, label + ": offer url is not the product's Gumroad buy URL");
+          if (o.priceSpecification || o.priceValidUntil === "") fail(f, label + ": unexpected price specification");
+          const anchor = /^https:\/\/getpaidkitco\.com\/#(.+)$/.exec(it.url || "");
+          if (!anchor || !html.includes('id="' + anchor[1] + '"')) fail(f, label + ": url does not point at a visible anchor on the page");
+          productSchemaCount++;
+        }
+        if ([...n.itemListElement].some((x) => x.item) && seen.size !== Object.keys(DATA.products).length) fail(f, "ItemList has Product entries for " + seen.size + " products, expected " + Object.keys(DATA.products).length);
+      }
       if (n.offers && !(n["@type"] === "WebApplication" && n.offers.price === "0")) fail(f, "offers on a " + n["@type"] + " node (only the free WebApplication offer is allowed)");
     }
     if (section === "tool" && f !== "tools/index.html" && !types.includes("WebApplication")) fail(f, "missing WebApplication schema");

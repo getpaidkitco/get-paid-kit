@@ -146,3 +146,26 @@ a.buy.big-buy{font-size:1.1rem;padding:14px 22px;margin-top:8px}
 .home .faq-sec,.home .about-sec{margin-top:36px}
 .home .etsy{margin-top:24px}
 a.nowrap{white-space:nowrap}
+
+/* Follow-up: lead magnet under the hero, and the compact "Start here" paths */
+.home .signup.free{margin-top:24px;display:grid;grid-template-columns:1fr;gap:4px 24px;align-items:center;border-left:6px solid var(--green)}
+.home .signup.free .btn{justify-self:start}
+@media(min-width:800px){.home .signup.free{grid-template-columns:minmax(0,1fr) auto}.home .signup.free h2,.home .signup.free p{grid-column:1}.home .signup.free .btn{grid-column:2;grid-row:1/span 3;align-self:center;margin:0}.home .signup.free .fine{margin-top:4px}}
+.start-here{margin-top:36px}
+.start-here h2{margin-top:0}
+.start-lead{color:#374151}
+.paths{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:800px){.paths{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}}
+.path{background:#fff;border:1px solid var(--line);border-top:4px solid var(--mint);border-radius:10px;padding:14px 16px}
+.path h3{margin:0 0 4px;font-size:1.1rem}
+.path>p{margin:0 0 8px;color:#374151;font-size:.92rem}
+.path-list{list-style:none;padding:0;margin:0}
+.path-item{display:flex;align-items:center;gap:10px;margin:0;padding:7px 0;border-top:1px solid var(--line)}
+.path-img{flex:0 0 44px}
+.path-img img{display:block;width:44px;height:44px;border-radius:6px;object-fit:cover}
+.path-text{font-size:.95rem;line-height:1.35}
+.path-text a{color:var(--ink);text-decoration:none;font-weight:600}
+.path-text a:hover{color:var(--green);text-decoration:underline}
+.path-price{color:var(--green);font-weight:700;white-space:nowrap}
+.path-kind{display:inline-block;background:var(--mint-bg);color:var(--green);border:1px solid var(--mint);font-size:.68rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border-radius:4px;padding:0 5px;margin-right:4px}
+.path-risk{margin:10px 0 0}
