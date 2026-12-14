@@ -97,7 +97,7 @@ function homeCard(key, badge) {
   const p = P[key];
   const href = productUrl(key, "gumroad", "page", "home", p.gumroad);
   const ev = ' rel="noopener" data-goatcounter-click="click-gumroad-' + p.gumroad + '" data-product="' + key + '"';
-  return '<article class="pcard' + (badge ? " featured" : "") + '" data-card="' + key + '">' +
+  return '<article class="pcard' + (badge ? " featured" : "") + '" id="card-' + key + '" data-card="' + key + '">' +
     '<a class="pcard-img" href="' + esc(href) + '"' + ev + ' tabindex="-1" aria-hidden="true">' + pimg(key, "(min-width: 1040px) 340px, (min-width: 640px) 45vw, 92vw") + "</a>" +
     (badge ? '<span class="badge">' + badge + "</span>" : "") +
     '<h3 class="pcard-name"><a href="' + esc(href) + '"' + ev + ">" + esc(p.name) + "</a></h3>" +
@@ -215,6 +215,30 @@ function orgNode(full) {
   }
   return o;
 }
+// Home page product list. Search Console reported the earlier Product markup (no image, no description) as invalid.
+// Google's merchant listing guidelines say only pages where a shopper can buy are eligible, and product rich results
+// only support pages focused on one product, so this list page is not eligible for either. The markup is kept complete
+// and accurate anyway: each ListItem carries a Product with a valid Offer built only from products.json and the card copy.
+const PLAIN = (h) => String(h).replace(/&amp;/g, "&").replace(/&rsquo;/g, "\u2019");
+export function homeProductList() {
+  const keys = Object.keys(P);
+  return { "@type": "ItemList", name: "Get Paid Kit templates", numberOfItems: keys.length, itemListElement: keys.map((k, i) => {
+    const p = P[k];
+    return { "@type": "ListItem", position: i + 1, item: {
+      "@type": "Product",
+      "@id": abs("/#product-" + k),
+      name: p.name,
+      description: PLAIN(SHORT[k] || p.name) + " Excel (.xlsx) template from Get Paid Kit. Instant download, one-time price.",
+      image: abs("/assets/img/products/" + k + "-800.webp"),
+      sku: p.gumroad || p.etsyId,
+      productID: p.etsyId,
+      brand: { "@type": "Brand", name: "Get Paid Kit" },
+      url: abs("/#card-" + k),
+      offers: { "@type": "Offer", price: p.price.toFixed(2), priceCurrency: DATA.currency || "USD", availability: "https://schema.org/InStock", itemCondition: "https://schema.org/NewCondition",
+        url: "https://getpaidkitco.gumroad.com/l/" + p.gumroad, seller: { "@id": ORG_ID } }
+    } };
+  }) };
+}
 export function itemListNode(keys) {
   return { "@type": "ItemList", name: "Get Paid Kit templates", itemListElement: keys.map((k, i) => ({ "@type": "ListItem", position: i + 1, name: P[k].name, url: etsyListing(k) })) };
 }
@@ -274,7 +298,7 @@ function write(rel, s) { const f = path.join(ROOT, rel); fs.mkdirSync(path.dirna
 function patchHome(pages) {
   let s = fs.readFileSync(ROOT + "index.html", "utf8");
   const home = { path: "/", title: "Excel Templates for Freelancers | Get Paid Kit", desc: "Excel (.xlsx) templates and kits for freelancers: invoice follow-ups, scope-creep protection, proposals, rates and tax set-aside. Free tools and guides.", ogTitle: "Get Paid Kit: Excel Templates for Freelancers", kind: "home" };
-  const ld = { "@context": "https://schema.org", "@graph": [orgNode(true), { "@type": "WebSite", name: "Get Paid Kit", alternateName: "GetPaidKitCo", url: abs("/"), publisher: { "@id": ORG_ID } }, itemListNode(Object.keys(P))] };
+  const ld = { "@context": "https://schema.org", "@graph": [orgNode(true), { "@type": "WebSite", name: "Get Paid Kit", alternateName: "GetPaidKitCo", url: abs("/"), publisher: { "@id": ORG_ID } }, homeProductList()] };
   const hd = head(home, ld).split("\n  ").filter((l) => !/charset|viewport|stylesheet|rel="icon"|apple-touch/.test(l)).join("\n  ");
   const hh = helpers({ section: null, path: "/" });
   const tools = pages.filter((p) => p.section === "tools" && p.kind === "tool");
@@ -341,6 +365,26 @@ function patchHome(pages) {
     '  <a class="btn" href="' + esc(DATA.leadmagnet.url + "?" + utm("page", "home", "jeedew")) + '" data-goatcounter-click="click-leadmagnet" rel="noopener">Get the free emails &rarr;</a>\n' +
     '  <p class="fine">Free. No subscription.</p>\n</section>';
 
+  // "Start here" row: three paths, each with its bundle (if one fits) plus 1-2 singles. Never the hero's featured item.
+  const PATHS = [
+    ["Get paid faster", "Invoicing and follow-ups, so invoices get paid sooner.", "invoicing-time-bundle", ["invoice-kit", "invoice-tracker"]],
+    ["Price &amp; win work", "Set your rates and send proposals clients can approve.", "pricing-proposals-bundle", ["proposal-pack", "hourly-rate"]],
+    ["Taxes &amp; income planning", "Plan 2027 income and keep track of what to set aside.", null, ["pace-tracker-2027", "income-goal"]]
+  ];
+  const pathItem = (k, bundle) => {
+    const href = gumHome(k);
+    return '<li class="path-item' + (bundle ? " is-bundle" : "") + '" data-path-product="' + k + '">' +
+      '<a class="path-img" href="' + esc(href) + '" rel="noopener" tabindex="-1" aria-hidden="true"><img src="/assets/img/products/' + k + '-400.webp" width="400" height="400" alt="" loading="lazy" decoding="async"></a>' +
+      '<span class="path-text">' + (bundle ? '<span class="path-kind">Bundle</span>' : "") + '<a href="' + esc(href) + '" rel="noopener" data-goatcounter-click="click-gumroad-' + P[k].gumroad + '" data-product="' + k + '">' + esc(P[k].name) + '</a> <span class="path-price"><span data-price="' + k + '">' + priceTxt(k) + "</span></span></span></li>";
+  };
+  const startHere = '<section class="start-here" id="start-here" aria-labelledby="start-here-h">\n  <h2 id="start-here-h">Start here</h2>\n  <p class="start-lead">Pick what you need help with. The full catalog is below.</p>\n  <div class="paths">\n' +
+    PATHS.map(([title, blurb, bundle, singles], i) => {
+      if (bundle === "get-paid-system" || singles.includes("get-paid-system")) throw new Error("start here path repeats the featured bundle");
+      return '    <div class="path" data-path="' + (i + 1) + '">\n      <h3>' + title + "</h3>\n      <p>" + blurb + '</p>\n      <ul class="path-list">\n' +
+        (bundle ? "        " + pathItem(bundle, true) + "\n" : "") + singles.map((k) => "        " + pathItem(k, false)).join("\n") +
+        '\n      </ul>\n    </div>';
+    }).join("\n") + '\n  </div>\n  <p class="risk path-risk">' + RISK_LINE + ". Questions? <a href=\"mailto:" + CONFIG.CONTACT_EMAIL + '">' + CONFIG.CONTACT_EMAIL + "</a></p>\n</section>";
+
   const faqItems = [
     ["What format are the files?", "The templates are Excel (.xlsx) files. Some kits and bundles also include Word (.docx) and PDF documents; each listing says which formats it includes."],
     ["How do I get the files?", "It is an instant download. After purchase, the store gives you the download."],
@@ -352,7 +396,7 @@ function patchHome(pages) {
     "  <p>Get Paid Kit makes templates that help freelancers get paid on time: invoices and follow-ups, scope protection, proposals, rates, time and income tracking, and expense and tax set-asides. The free tools run entirely in your browser. <a href=\"" + url("/about/") + '">More about Get Paid Kit</a>.</p>\n' +
     '  <p class="risk">Templates are examples, not legal or financial advice. Tax content: <strong>Not tax advice.</strong> For organizing only; confirm amounts and dates with a tax professional or the IRS.</p>\n</section>';
 
-  const body = hero + "\n" + grid + "\n" + free + "\n" + strip + "\n" + faq + "\n" + about;
+  const body = hero + "\n" + free + "\n" + startHere + "\n" + grid + "\n" + strip + "\n" + faq + "\n" + about;
   const rep = (name, content) => {
     const re = new RegExp("(<!-- gpk:" + name + " -->)[\\s\\S]*?(<!-- /gpk:" + name + " -->)");
     if (!re.test(s)) throw new Error("index.html is missing the gpk:" + name + " markers");
@@ -382,7 +426,7 @@ function lastmodOf(p) {
 write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
   indexable.map((p) => "  <url><loc>" + abs(p) + "</loc><lastmod>" + lastmodOf(p) + "</lastmod></url>").join("\n") + "\n</urlset>\n");
 const bots = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "Google-Extended", "ClaudeBot", "Applebot-Extended", "Bingbot"];
-write("robots.txt", "# Served at the root of the custom domain getpaidkitco.com.\nUser-agent: *\nAllow: /\n\n" + bots.map((b) => "User-agent: " + b + "\nAllow: /\n").join("\n") + "\nSitemap: " + abs("/sitemap.xml") + "\n");
+write("robots.txt", "# Served at the root of the custom domain getpaidkitco.com.\nUser-agent: *\nAllow: /\nDisallow: /visits\n\n" + bots.map((b) => "User-agent: " + b + "\nAllow: /\nDisallow: /visits\n").join("\n") + "\nSitemap: " + abs("/sitemap.xml") + "\n");
 const LLMS_UTM = "?utm_source=llms&utm_medium=referral&utm_campaign=llms-txt";
 write("llms.txt", "# Get Paid Kit\n\n> Get Paid Kit makes templates that help freelancers get paid on time: invoices and follow-ups, scope protection, proposals, rates, time and income tracking, and expense and tax set-asides.\n\nSpreadsheet format: Excel (.xlsx). Digital download, one-time purchase. Prices $6 to $49.\nTemplates are examples, not legal or financial advice. Tax content: Not tax advice. For organizing only; confirm amounts and dates with a tax professional or the IRS.\n\n## Free tools\n" +
   pages.filter((p) => p.kind === "tool").map((p) => "- [" + p.h1 + "](" + abs(p.path) + "): " + p.desc).join("\n") + "\n\n## Guides\n" +
