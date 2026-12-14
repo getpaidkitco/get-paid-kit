@@ -6,7 +6,7 @@ import puppeteer from "puppeteer-core";
 const ROOT = "/workspace/get-paid-kit-site";
 const OUT = "/workspace/site-tools-work/shots";
 fs.mkdirSync(OUT, { recursive: true });
-const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".png": "image/png", ".ico": "image/x-icon", ".json": "application/json", ".xml": "application/xml", ".txt": "text/plain" };
+const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".png": "image/png", ".webp": "image/webp", ".ico": "image/x-icon", ".json": "application/json", ".xml": "application/xml", ".txt": "text/plain" };
 const server = http.createServer((req, res) => {
   let u = decodeURIComponent(req.url.split("?")[0]);
   let f = path.join(ROOT, u);
@@ -143,9 +143,9 @@ await pg.screenshot({ path: OUT + "/tool1-stage4-confirm-date.png", fullPage: tr
 // Images: each tool and guide page loads exactly one worked-example image at full size, and og:image points at it
 for (const pth of ["/tools/late-invoice-email-generator/", "/tools/freelance-hourly-rate-calculator/", "/tools/invoice-due-date-calculator/", "/tools/freelance-tax-set-aside-calculator/", "/guides/late-invoice-email/", "/guides/freelance-hourly-rate/", "/guides/freelance-taxes-set-aside/", "/guides/net-30-payment-terms/", "/guides/unpaid-invoice-what-to-do/", "/guides/price-a-freelance-project/"]) {
   const pg2 = await open(pth);
-  await pg2.evaluate(() => { const i = document.querySelector("main img"); if (i) i.loading = "eager"; });
-  await pg2.waitForFunction(() => { const i = document.querySelector("main img"); return i && i.complete; }, { timeout: 10000 }).catch(() => {});
-  const info = await pg2.evaluate(() => { const i = document.querySelectorAll("main img"); const og = document.querySelector('meta[property="og:image"]').content; return { n: i.length, w: i[0] && i[0].naturalWidth, alt: i[0] && i[0].alt.length > 30, src: i[0] && i[0].src, og }; });
+  await pg2.evaluate(() => { const i = document.querySelector("main figure.shot img"); if (i) i.loading = "eager"; });
+  await pg2.waitForFunction(() => { const i = document.querySelector("main figure.shot img"); return i && i.complete; }, { timeout: 10000 }).catch(() => {});
+  const info = await pg2.evaluate(() => { const i = document.querySelectorAll("main figure.shot img"); const og = document.querySelector('meta[property="og:image"]').content; return { n: i.length, w: i[0] && i[0].naturalWidth, alt: i[0] && i[0].alt.length > 30, src: i[0] && i[0].src, og }; });
   eq("IMG one image on " + pth, info.n, 1); eq("IMG loads at 1200px on " + pth, info.w, 1200); eq("IMG has alt on " + pth, info.alt, true);
   eq("IMG og:image is the page image on " + pth, info.og.endsWith(new URL(info.src).pathname), true);
   await pg2.close();
@@ -179,6 +179,40 @@ for (const pth of ["/tools/freelance-hourly-rate-calculator/", "/tools/freelance
 for (const [p, n] of [["/guides/late-invoice-email/", "guide1-late-invoice-email"], ["/", "home"], ["/tools/", "tools-index"], ["/guides/price-a-freelance-project/", "guide6-price-a-freelance-project"]]) {
   pg = await open(p); await pg.screenshot({ path: OUT + "/" + n + ".png", fullPage: true }); await pg.close();
 }
+
+// Redesign: header on every page, product cards with loaded images, prices and Buy buttons, hero value sum, no horizontal overflow at 375 and 1280
+{
+  const paths = ["/", "/tools/", "/guides/", "/about/", "/privacy/", "/404.html", "/tools/late-invoice-email-generator/", "/tools/freelance-hourly-rate-calculator/", "/tools/invoice-due-date-calculator/", "/tools/freelance-tax-set-aside-calculator/", "/guides/late-invoice-email/", "/guides/freelance-hourly-rate/", "/guides/freelance-taxes-set-aside/", "/guides/net-30-payment-terms/", "/guides/unpaid-invoice-what-to-do/", "/guides/price-a-freelance-project/"];
+  for (const width of [1280, 375]) for (const pth of paths) {
+    const pg = await open(pth, width);
+    await pg.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 40)); } window.scrollTo(0, 0); });
+    await pg.evaluate(() => Promise.all([...document.images].map((i) => { i.loading = "eager"; return i.decode().catch(() => {}); })));
+    const m = await pg.evaluate(() => {
+      const cards = [...document.querySelectorAll("article.pcard")];
+      return {
+        header: !!document.querySelector("header.site nav"),
+        overflow: document.documentElement.scrollWidth > window.innerWidth,
+        cards: cards.length,
+        badCards: cards.filter((c) => { const i = c.querySelector("img"); const b = c.querySelector("a.buy"); return !i || !i.complete || !i.naturalWidth || !c.querySelector(".pcard-price") || !b || b.getBoundingClientRect().height < 40; }).length,
+        broken: [...document.images].filter((i) => !i.naturalWidth).length
+      };
+    });
+    eq("RD header on " + pth + " @" + width, m.header, true);
+    eq("RD no horizontal overflow on " + pth + " @" + width, m.overflow, false);
+    eq("RD product card images/prices/buttons ok on " + pth + " @" + width, m.badCards, 0);
+    eq("RD no broken images on " + pth + " @" + width, m.broken, 0);
+    if (pth === "/") eq("RD home shows all 21 product cards @" + width, m.cards, 21);
+    if (/^\/(tools|guides)\/[a-z]/.test(pth)) eq("RD product card present on " + pth + " @" + width, m.cards >= 1, true);
+    await pg.close();
+  }
+  const pg = await open("/", 1280);
+  const v = await pg.evaluate(() => { const parts = [...document.querySelectorAll("[data-value-part]")].map((e) => e.getAttribute("data-value-part")); const sum = document.querySelector("[data-value-sum]"); return { parts: parts.length, sum: sum && sum.textContent, banner: !!document.querySelector(".seasonal"), old: !!document.querySelector("#planning-2027") }; });
+  eq("RD hero value breakdown lists 3 kits", v.parts, 3);
+  eq("RD hero value breakdown total is $72", v.sum, "$72");
+  eq("RD seasonal banner present, old strip gone", v.banner && !v.old, true);
+  await pg.close();
+}
+
 await browser.close(); server.close();
 console.log(log.filter((l) => l.startsWith("FAIL")).join("\n"));
 console.log(pass + " passed, " + fail + " failed");

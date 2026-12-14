@@ -38,6 +38,91 @@ export function productUrl(key, store, medium, slug, content) {
 function etsyListing(key) { return "https://www.etsy.com/listing/" + P[key].etsyId; }
 
 
+
+// Product cards (home redesign). Images: assets/img/products/<key>-400.webp and -800.webp, made by site-src/make-product-images.py.
+const RISK_LINE = "Excel (.xlsx), instant download, one-time price, no subscription";
+const supportLine = () => 'Questions? <a class="nowrap" href="mailto:' + CONFIG.CONTACT_EMAIL + '">' + CONFIG.CONTACT_EMAIL + "</a>";
+const IMG_ALT = {
+  "invoice-kit": "Invoice Follow-Up Kit listing image: the invoice tracker Excel file with follow-up flags, plus the email templates and PDF",
+  "scope-pack": "Scope-Creep Protection Pack listing image: the scope-change log Excel file, plus the agreement and change order documents",
+  "proposal-pack": "Proposal Generator Pack listing image: the pricing calculator Excel file and the proposal template pages",
+  "get-paid-system": "Get Paid System listing image: the Freelance Money Dashboard Excel file, the contract and SOW, and the Get Paid Playbook",
+  "rate-calculator": "Freelance Rate Calculator listing image: the rate calculator Excel file with hourly, day and project rates",
+  "client-crm": "Client CRM and Pipeline Tracker listing image: the sales pipeline Excel file with deal stages",
+  "expense-tax": "Expense and Tax Set-Aside Tracker listing image: the set-aside summary Excel file with a monthly chart",
+  "time-tracker": "Time Tracker to Invoice listing image: the time log Excel file and the invoice it fills in",
+  "project-planner": "Project Planner and Deadline Tracker listing image: the tasks and timeline Excel file",
+  "income-goal": "Freelance Income Goal Planner listing image: the income goal plan Excel file with monthly targets and charts",
+  "tax-planner-2027": "2027 Freelance Income and Tax Set-Aside Planner listing image: the 2027 income and set-aside plan Excel file",
+  "invoice-tracker": "Invoice Tracker and Payment Log listing image: the invoice register Excel file with payment status",
+  "bookkeeping": "Freelancer Bookkeeping tracker listing image: the transactions ledger Excel file",
+  "gantt": "Gantt Chart Project Tracker listing image: the Gantt chart Excel file with a timeline",
+  "invoice-template": "Freelance Invoice Template listing image: a filled-in invoice with a client list",
+  "timesheet": "Billable Hours Timesheet listing image: the weekly timesheet Excel file with billable totals",
+  "hourly-rate": "Hourly Rate Calculator listing image: the hourly rate Excel file with the pay and cost inputs",
+  "pace-tracker-2027": "2027 Weekly Income Pace Tracker listing image: the 2027 income goal Excel file with weekly pace",
+  "invoicing-time-bundle": "Invoicing and Time Bundle listing image: the time tracker and invoice Excel files",
+  "pricing-proposals-bundle": "Pricing and Proposals Bundle listing image: the rate calculator Excel file and proposal pages",
+  "client-project-bundle": "Client and Project Tracker Bundle listing image: the client CRM and project planner Excel files"
+};
+const SHORT = {
+  "get-paid-system": "All three kits plus a Quick-Start guide, the Freelance Money Dashboard, a Client Contract + SOW, and the Get Paid Playbook.",
+  "invoicing-time-bundle": "Time Tracker to Invoice plus Invoice Follow-Up Kit.",
+  "pricing-proposals-bundle": "Freelance Rate Calculator plus Proposal Generator Pack.",
+  "client-project-bundle": "Client CRM &amp; Pipeline Tracker plus Project Planner &amp; Deadline Tracker.",
+  "invoice-kit": "Escalating email templates and a tracker so the reminders actually go out.",
+  "scope-pack": "Mini-agreements and change-order forms so extra work doesn&rsquo;t stay free.",
+  "proposal-pack": "Fill-in-the-blank proposals so you stop writing them from scratch.",
+  "rate-calculator": "Works out hourly, day and weekly rates from your income goal, expenses, tax set-aside and billable hours.",
+  "hourly-rate": "Builds your hourly rate from the pay you want, benefits, time off and business costs.",
+  "client-crm": "Contacts, deals by stage, next follow-up dates and pipeline stats.",
+  "expense-tax": "Logs business expenses and income and works out how much to set aside at the percentage you choose.",
+  "time-tracker": "Logs hours and fills in invoice line items and totals from billable time.",
+  "project-planner": "Projects, tasks and deadlines, with status flags and a 16-week timeline.",
+  "income-goal": "Splits an annual income goal into monthly targets and compares logged payments against them.",
+  "tax-planner-2027": "Plans 2027 income and tax set-asides by month, with quarterly reminders.",
+  "invoice-tracker": "Tracks invoices and payments, and shows who owes you and what is overdue.",
+  "bookkeeping": "Income, expenses and transfers in one ledger, with monthly totals.",
+  "gantt": "Lays out tasks, phases and dependencies on a timeline by day, week or month.",
+  "invoice-template": "Pick a client, add line items and print a clean invoice, with a client list and invoice log.",
+  "timesheet": "A weekly timesheet that splits billable from non-billable time.",
+  "pace-tracker-2027": "Sets monthly targets and shows week by week whether you are ahead or behind."
+};
+function pimg(key, sizes, eager) {
+  const a = "/assets/img/products/" + key;
+  return '<img src="' + a + '-400.webp" srcset="' + a + '-400.webp 400w, ' + a + '-800.webp 800w" sizes="' + sizes + '" width="400" height="400" alt="' + esc(IMG_ALT[key]) + '"' +
+    (eager ? ' fetchpriority="high" decoding="async"' : ' loading="lazy" decoding="async"') + ">";
+}
+function homeCard(key, badge) {
+  const p = P[key];
+  const href = productUrl(key, "gumroad", "page", "home", p.gumroad);
+  const ev = ' rel="noopener" data-goatcounter-click="click-gumroad-' + p.gumroad + '" data-product="' + key + '"';
+  return '<article class="pcard' + (badge ? " featured" : "") + '" data-card="' + key + '">' +
+    '<a class="pcard-img" href="' + esc(href) + '"' + ev + ' tabindex="-1" aria-hidden="true">' + pimg(key, "(min-width: 1040px) 340px, (min-width: 640px) 45vw, 92vw") + "</a>" +
+    (badge ? '<span class="badge">' + badge + "</span>" : "") +
+    '<h3 class="pcard-name"><a href="' + esc(href) + '"' + ev + ">" + esc(p.name) + "</a></h3>" +
+    '<p class="pcard-desc">' + (SHORT[key] || "") + "</p>" +
+    '<p class="pcard-price"><span data-price="' + key + '">' + priceTxt(key) + "</span></p>" +
+    '<a class="buy" href="' + esc(href) + '"' + ev + '>Buy on Gumroad<span class="vh">: ' + esc(p.name) + "</span></a>" +
+    '<p class="risk">' + RISK_LINE + "</p>" +
+    '<p class="risk support">' + supportLine() + "</p>" +
+    "</article>";
+}
+function pageCard(key, h, content) {
+  const p = P[key];
+  const href = productUrl(key, "etsy", h.medium, h.slug, content);
+  const ev = ' rel="noopener" data-goatcounter-click="click-etsy-' + key + '" data-product="' + key + '"';
+  return '<article class="pcard inline-card" data-card="' + key + '">' +
+    '<a class="pcard-img" href="' + esc(href) + '"' + ev + ' tabindex="-1" aria-hidden="true">' + pimg(key, "(min-width: 640px) 200px, 80vw") + "</a>" +
+    '<div class="pcard-body"><h3 class="pcard-name"><a href="' + esc(href) + '"' + ev + ">" + esc(p.name) + "</a></h3>" +
+    '<p class="pcard-desc">' + (SHORT[key] || "") + "</p>" +
+    '<p class="pcard-price"><span data-price="' + key + '">' + priceTxt(key) + "</span> on Etsy</p>" +
+    '<a class="buy" href="' + esc(href) + '"' + ev + '>Buy on Etsy<span class="vh">: ' + esc(p.name) + "</span></a>" +
+    '<p class="risk">' + RISK_LINE + "</p>" +
+    '<p class="risk support">' + supportLine() + "</p></div>" +
+    "</article>";
+}
+
 // Content files: site-src/content/*.html. Each starts with a <!--meta {JSON} --> block, then the body.
 // Body and FAQ tokens: {{pl:key|text|placement}} {{price:key}} {{gum:key}} {{lead:text|placement}} {{shop:text|placement}} {{link:/path/|text}} {{name:key}} {{steps}}
 function expand(s, h) {
@@ -53,6 +138,7 @@ function expand(s, h) {
       case "url": return h.url(a[0]);
       case "name": return h.name(a[0]);
       case "steps": return h.steps();
+      case "card": return pageCard(a[0], h, a[1] || "card");
       case "gc": { const v = (args || "").split("^"); return CONFIG.GOATCOUNTER_CODE ? v[0] : v[1]; }
       default: throw new Error("unknown token " + m);
     }
@@ -190,38 +276,94 @@ function patchHome(pages) {
   const home = { path: "/", title: "Excel Templates for Freelancers | Get Paid Kit", desc: "Excel (.xlsx) templates and kits for freelancers: invoice follow-ups, scope-creep protection, proposals, rates and tax set-aside. Free tools and guides.", ogTitle: "Get Paid Kit: Excel Templates for Freelancers", kind: "home" };
   const ld = { "@context": "https://schema.org", "@graph": [orgNode(true), { "@type": "WebSite", name: "Get Paid Kit", alternateName: "GetPaidKitCo", url: abs("/"), publisher: { "@id": ORG_ID } }, itemListNode(Object.keys(P))] };
   const hd = head(home, ld).split("\n  ").filter((l) => !/charset|viewport|stylesheet|rel="icon"|apple-touch/.test(l)).join("\n  ");
+  const hh = helpers({ section: null, path: "/" });
   const tools = pages.filter((p) => p.section === "tools" && p.kind === "tool");
-  const strip = '<div class="signup" id="free-tools">\n      <h2>Free tools and guides</h2>\n      <p>Free browser tools for freelancers. No sign-up; runs in your browser.</p>\n      <ul style="padding-left:20px;margin:8px 0 12px">\n' +
-    tools.map((t) => '        <li><a href="' + url(t.path) + '" style="color:#15803D;font-weight:500">' + esc(t.h1) + "</a></li>").join("\n") +
-    '\n      </ul>\n      <p><a href="' + url("/tools/") + '" style="color:#15803D;font-weight:500">All free tools</a> &middot; <a href="' + url("/guides/") + '" style="color:#15803D;font-weight:500">Guides with worked examples</a></p>\n    </div>';
+  const strip = '<section class="signup" id="free-tools" aria-labelledby="free-tools-h">\n      <h2 id="free-tools-h">Free tools and guides</h2>\n      <p>Free browser tools for freelancers. No sign-up; runs in your browser.</p>\n      <ul class="tool-list">\n' +
+    tools.map((t) => '        <li><a href="' + url(t.path) + '">' + esc(t.h1) + "</a></li>").join("\n") +
+    '\n      </ul>\n      <p><a href="' + url("/tools/") + '">All free tools</a> &middot; <a href="' + url("/guides/") + '">Guides with worked examples</a></p>\n    </section>';
+  const gumHome = (k) => productUrl(k, "gumroad", "page", "home", P[k].gumroad);
+  const gl = (k, text) => '<a href="' + esc(gumHome(k)) + '" rel="noopener" data-goatcounter-click="click-gumroad-' + P[k].gumroad + '" data-product="' + k + '">' + text + "</a>";
+
+  // Seasonal banner: the 2027 planning strip, shortened. Links only; the products themselves are in the grid below.
+  const seasonal = '<aside class="seasonal" aria-label="2027 planning"><div class="wrap wide"><p><strong>Planning 2027?</strong> ' +
+    gl("pace-tracker-2027", esc(P["pace-tracker-2027"].name)) + " &middot; " + gl("income-goal", esc(P["income-goal"].name)) + " &middot; " +
+    '<a href="' + url("/tools/freelance-tax-set-aside-calculator/") + '">Freelance Tax Set-Aside Calculator</a> &middot; ' +
+    '<a href="' + url("/guides/freelance-taxes-set-aside/") + '">Freelance taxes: how much to set aside</a></p></div></aside>';
+
+  // Hero: Get Paid System as the featured item, with a "what you get" list and a value breakdown from products.json.
+  const parts = ["invoice-kit", "scope-pack", "proposal-pack"];
+  const sum = parts.reduce((a, k) => a + P[k].price, 0);
+  const hero = '<section class="hero" aria-labelledby="hero-h">\n' +
+    '  <div class="hero-copy">\n' +
+    '    <p class="eyebrow">Excel (.xlsx) templates for freelancers</p>\n' +
+    '    <h1 id="hero-h">Stop chasing. Start collecting.</h1>\n' +
+    '    <p class="subhead">Practical templates that help freelancers get paid on time and protect their scope.</p>\n' +
+    '    <div class="hero-feature">\n' +
+    '      <p class="eyebrow">Featured bundle</p>\n' +
+    '      <h2 class="hero-name">' + esc(P["get-paid-system"].name) + ' <span class="hero-price"><span data-price="get-paid-system">' + priceTxt("get-paid-system") + "</span></span></h2>\n" +
+    '      <h3 class="hero-sub">What you get</h3>\n' +
+    '      <ul class="gets">\n' +
+    parts.map((k) => '        <li>' + esc(P[k].name) + "</li>").join("\n") + "\n" +
+    "        <li>Quick-Start guide (PDF)</li>\n        <li>Freelance Money Dashboard (Excel .xlsx)</li>\n        <li>Client Contract + Statement of Work</li>\n        <li>Get Paid Playbook</li>\n" +
+    "      </ul>\n" +
+    '      <div class="value" data-value-bundle="get-paid-system">\n' +
+    '        <h3 class="hero-sub">Value breakdown</h3>\n' +
+    '        <table class="value-table"><caption class="vh">Prices of the three kits when bought separately</caption><tbody>\n' +
+    parts.map((k) => '          <tr><th scope="row" data-value-part="' + k + '">' + esc(P[k].name) + '</th><td><span data-price="' + k + '">' + priceTxt(k) + "</span></td></tr>").join("\n") + "\n" +
+    '          <tr class="value-total"><th scope="row">Three kits bought separately</th><td data-value-sum="' + sum + '">$' + sum + "</td></tr>\n" +
+    '          <tr class="value-bundle"><th scope="row">' + esc(P["get-paid-system"].name) + ', all three kits plus the extras</th><td><span data-price="get-paid-system">' + priceTxt("get-paid-system") + "</span></td></tr>\n" +
+    "        </tbody></table>\n" +
+    '        <p class="risk">The extras are included in the bundle and are not sold separately.</p>\n' +
+    "      </div>\n" +
+    '      <a class="buy big-buy" href="' + esc(gumHome("get-paid-system")) + '" rel="noopener" data-goatcounter-click="click-gumroad-' + P["get-paid-system"].gumroad + '" data-product="get-paid-system">Buy ' + esc(P["get-paid-system"].name) + " &middot; " + priceTxt("get-paid-system") + "</a>\n" +
+    '      <p class="risk">' + RISK_LINE + "</p>\n" +
+    '      <p class="risk support">' + supportLine() + "</p>\n" +
+    '      <p class="hero-more"><a href="#products">See all templates</a></p>\n' +
+    "    </div>\n  </div>\n" +
+    '  <div class="hero-media">' + pimg("get-paid-system", "(min-width: 900px) 460px, 92vw", true).replace('width="400" height="400"', 'width="800" height="800"').replace("-400.webp\" srcset", "-800.webp\" srcset") + "</div>\n" +
+    "</section>";
+
+  const groups = [
+    ["bundles", "Bundles", ["get-paid-system", "invoicing-time-bundle", "pricing-proposals-bundle", "client-project-bundle"]],
+    ["kits", "Kits", ["invoice-kit", "scope-pack", "proposal-pack"]],
+    ["templates", "Templates and trackers", ["hourly-rate", "rate-calculator", "invoice-template", "invoice-tracker", "time-tracker", "timesheet", "client-crm", "project-planner", "gantt", "bookkeeping", "expense-tax", "income-goal", "pace-tracker-2027", "tax-planner-2027"]]
+  ];
+  const listed = groups.flatMap((g) => g[2]);
+  for (const k of Object.keys(P)) if (!listed.includes(k)) throw new Error("home grid is missing product " + k);
+  const grid = '<div id="products" class="shop">\n' + groups.map(([id, title, keys]) =>
+    '  <section class="pgroup" aria-labelledby="g-' + id + '">\n    <h2 id="g-' + id + '">' + title + "</h2>\n    <div class=\"pgrid\">\n" +
+    keys.map((k) => "      " + homeCard(k, k === "get-paid-system" ? "TOP BUNDLE" : null)).join("\n") + "\n    </div>\n  </section>").join("\n") +
+    '\n  <p class="etsy">Also on Etsy: <a href="' + esc(DATA.etsyShop + "?" + utm("page", "home", "inline")) + '" data-goatcounter-click="click-etsy-shop" rel="noopener">Get Paid Kit on Etsy &rarr;</a></p>\n</div>';
+
+  const free = '<section class="signup free" id="free" aria-labelledby="free-h">\n' +
+    '  <h2 id="free-h">Free: 3 emails to rescue a late invoice</h2>\n' +
+    "  <p>Three copy-and-paste follow-up emails (friendly, due today, first overdue) plus a one-page &ldquo;which email when&rdquo; guide. Free download on Gumroad.</p>\n" +
+    '  <a class="btn" href="' + esc(DATA.leadmagnet.url + "?" + utm("page", "home", "jeedew")) + '" data-goatcounter-click="click-leadmagnet" rel="noopener">Get the free emails &rarr;</a>\n' +
+    '  <p class="fine">Free. No subscription.</p>\n</section>';
+
+  const faqItems = [
+    ["What format are the files?", "The templates are Excel (.xlsx) files. Some kits and bundles also include Word (.docx) and PDF documents; each listing says which formats it includes."],
+    ["How do I get the files?", "It is an instant download. After purchase, the store gives you the download."],
+    ["Is it a subscription?", "No. Every product is a one-time price, with no subscription."],
+    ["Can I get help?", 'Yes. Email <a href="mailto:' + CONFIG.CONTACT_EMAIL + '">' + CONFIG.CONTACT_EMAIL + "</a> with questions about the templates or the free tools."]
+  ];
+  const faq = '<section class="faq-sec" aria-labelledby="faq-h">\n  <h2 id="faq-h">Questions</h2>\n  <dl class="faq">' + faqItems.map((q) => "<dt>" + q[0] + "</dt><dd>" + q[1] + "</dd>").join("") + "</dl>\n</section>";
+  const about = '<section class="about-sec" aria-labelledby="about-h">\n  <h2 id="about-h">About Get Paid Kit</h2>\n' +
+    "  <p>Get Paid Kit makes templates that help freelancers get paid on time: invoices and follow-ups, scope protection, proposals, rates, time and income tracking, and expense and tax set-asides. The free tools run entirely in your browser. <a href=\"" + url("/about/") + '">More about Get Paid Kit</a>.</p>\n' +
+    '  <p class="risk">Templates are examples, not legal or financial advice. Tax content: <strong>Not tax advice.</strong> For organizing only; confirm amounts and dates with a tax professional or the IRS.</p>\n</section>';
+
+  const body = hero + "\n" + grid + "\n" + free + "\n" + strip + "\n" + faq + "\n" + about;
   const rep = (name, content) => {
     const re = new RegExp("(<!-- gpk:" + name + " -->)[\\s\\S]*?(<!-- /gpk:" + name + " -->)");
     if (!re.test(s)) throw new Error("index.html is missing the gpk:" + name + " markers");
-    s = s.replace(re, (_m, a, b) => a + "\n  " + content + "\n  " + b);
+    s = s.replace(re, (_m, a, b) => a + "\n" + content + "\n" + b);
   };
-  // Home "2027 planning" strip (January plan, Dec 24 item). Order: Pace Tracker, Goal Planner, tax calculator, tax guide, then the bundles.
-  const gumLink = (k) => productUrl(k, "gumroad", "page", "home", P[k].gumroad);
-  const item = (href, name, note, ev, key) => '<li><a href="' + esc(href) + '" rel="noopener"' + (ev ? ' data-goatcounter-click="' + ev + '"' : "") + (key ? ' data-product="' + key + '"' : "") + ">" + esc(name) + "</a>" +
-    (key ? ' <span class="plan-price">' + priceTxt(key) + "</span>" : "") + (note ? '<span class="plan-note">' + note + "</span>" : "") + "</li>";
-  const planning = '<section class="planning" id="planning-2027" aria-labelledby="planning-2027-h">\n' +
-    '      <h2 id="planning-2027-h">2027 planning</h2>\n' +
-    '      <p class="plan-lead">Excel (.xlsx) templates and free resources for planning your 2027 freelance income.</p>\n' +
-    '      <ol class="plan-list">\n        ' + [
-      item(gumLink("pace-tracker-2027"), P["pace-tracker-2027"].name, "Sets monthly targets and shows week by week whether you are ahead or behind.", "click-gumroad-pace-tracker-2027", "pace-tracker-2027"),
-      item(gumLink("income-goal"), P["income-goal"].name, "Splits an annual income goal into monthly targets.", "click-gumroad-income-goal", "income-goal"),
-      item(url("/tools/freelance-tax-set-aside-calculator/"), "Freelance Tax Set-Aside Calculator", "Free browser calculator."),
-      item(url("/guides/freelance-taxes-set-aside/"), "Freelance Taxes: How Much to Set Aside", "Guide with a worked example."),
-      item(gumLink("get-paid-system"), P["get-paid-system"].name, "Bundle.", "click-gumroad-get-paid-system", "get-paid-system"),
-      item(gumLink("client-project-bundle"), P["client-project-bundle"].name, "Bundle: Client CRM &amp; Pipeline Tracker plus Project Planner &amp; Deadline Tracker.", "click-gumroad-client-project-bundle", "client-project-bundle"),
-      item(gumLink("invoicing-time-bundle"), P["invoicing-time-bundle"].name, "Bundle: Time Tracker to Invoice plus Invoice Follow-Up Kit.", "click-gumroad-invoicing-time-bundle", "invoicing-time-bundle"),
-      item(gumLink("pricing-proposals-bundle"), P["pricing-proposals-bundle"].name, "Bundle: Freelance Rate Calculator plus Proposal Generator Pack.", "click-gumroad-pricing-proposals-bundle", "pricing-proposals-bundle")
-    ].join("\n        ") + '\n      </ol>\n' +
-    '      <p class="plan-fine">Templates are examples, not legal or financial advice. <strong>Not tax advice.</strong> For organizing only; confirm amounts and dates with a tax professional or the IRS.</p>\n' +
-    '    </section>';
   rep("head", hd);
-  rep("planning", planning);
-  rep("tools", strip);
-  rep("footer", '&middot; <a href="' + url("/tools/") + '">Free tools</a> &middot; <a href="' + url("/guides/") + '">Guides</a> &middot; <a href="' + url("/about/") + '">About</a> &middot; <a href="' + url("/privacy/") + '">Privacy</a> &middot; <a href="mailto:' + CONFIG.CONTACT_EMAIL + '">' + CONFIG.CONTACT_EMAIL + '</a>');
+  rep("preload", '<link rel="preload" as="image" type="image/webp" href="/assets/img/products/get-paid-system-800.webp" imagesrcset="/assets/img/products/get-paid-system-400.webp 400w, /assets/img/products/get-paid-system-800.webp 800w" imagesizes="(min-width: 900px) 460px, 92vw">');
+  rep("header", header({ section: null, path: "/" }, hh));
+  rep("seasonal", seasonal);
+  rep("home", body);
+  rep("footer", footer({ section: null, path: "/" }, hh));
   rep("analytics", goat());
   fs.writeFileSync(ROOT + "index.html", s);
 }

@@ -50,6 +50,58 @@ for (const f of textFiles) {
 }
 info.push("banned-term scan: " + textFiles.length + " new/changed text files, " + banned.length + " terms (" + (listLoaded ? "external list loaded: " + privateCount + " extra" : "external list NOT found, built-in terms only") + "), " + bannedHits + " hits");
 
+
+// 2c. Redesign checks, run on every published HTML page (not only changed ones):
+// every page has the site header; every product card has an image, a name, a price and a Buy button; no crossed-out prices;
+// the home hero value breakdown sums the real component prices from products.json.
+function escName(n) { return String(n).replace(/&/g, "&amp;"); }
+{
+  const allHtml = [];
+  const walkHtml = (d) => { for (const e of fs.readdirSync(ROOT + d, { withFileTypes: true })) { const rel = d + e.name; if (e.isDirectory()) { if (![".git", "pins", "site-src", "node_modules"].includes(e.name)) walkHtml(rel + "/"); } else if (e.name.endsWith(".html")) allHtml.push(rel); } };
+  walkHtml("");
+  let cards = 0;
+  for (const f of allHtml) {
+    const t = fs.readFileSync(ROOT + f, "utf8");
+    const hdr = /<header class="site">[\s\S]*?<\/header>/.exec(t);
+    if (!hdr) fail(f, "missing the site header");
+    else for (const need of ['class="brand"', 'href="' + BASE + '/tools/"', 'href="' + BASE + '/guides/"']) if (!hdr[0].includes(need)) fail(f, "site header is missing " + need);
+    for (const re of [/line-through/i, /<\/?(s|del|strike)[\s>]/i, /class="(was|old-price|compare-at)"/i]) if (re.test(t)) fail(f, "crossed-out or reference price pattern: " + re);
+    for (const m of t.matchAll(/<article class="pcard[^"]*" data-card="([^"]+)">([\s\S]*?)<\/article>/g)) {
+      cards++;
+      const key = m[1], c = m[2], p = DATA.products[key];
+      if (!p) { fail(f, "product card for unknown product " + key); continue; }
+      const img = /<img\b[^>]*>/.exec(c);
+      if (!img) { fail(f, "product card " + key + " has no image"); continue; }
+      const src = (/\ssrc="([^"]+)"/.exec(img[0]) || [])[1] || "";
+      if (!src.startsWith("/assets/img/products/" + key + "-")) fail(f, "product card " + key + " image is not its own product image: " + src);
+      const cands = [src].concat((((/\ssrcset="([^"]+)"/.exec(img[0]) || [])[1] || "").split(",").map((x) => x.trim().split(/\s+/)[0]).filter(Boolean)));
+      for (const cand of cands) if (!fs.existsSync(ROOT + cand.slice(1))) fail(f, "product card image file missing: " + cand);
+      if (!/\salt="[^"]{20,}"/.test(img[0])) fail(f, "product card " + key + " image alt missing or too short");
+      if (!c.includes('class="pcard-name"') || !c.includes(escName(p.name))) fail(f, "product card " + key + " does not show the product name");
+      const pr = /<span data-price="([^"]+)">\$(\d+)<\/span>/.exec(c);
+      if (!pr || pr[1] !== key || pr[2] !== String(p.price)) fail(f, "product card " + key + " price missing or not the products.json price");
+      if (!/<a class="buy" /.test(c)) fail(f, "product card " + key + " has no Buy button");
+      if (!c.includes("Excel (.xlsx), instant download, one-time price, no subscription")) fail(f, "product card " + key + " lacks the format/instant download line");
+    }
+  }
+  info.push("redesign checks: " + allHtml.length + " HTML pages, " + cards + " product cards");
+  const homeHtml = fs.readFileSync(ROOT + "index.html", "utf8");
+  for (const k of Object.keys(DATA.products)) if (!homeHtml.includes('data-card="' + k + '"')) fail("index.html", "home page has no product card for " + k);
+  const vb = /<div class="value" data-value-bundle="([^"]+)">([\s\S]*?)<\/table>/.exec(homeHtml);
+  if (!vb) fail("index.html", "hero value breakdown missing");
+  else {
+    let sum = 0;
+    const parts = [...vb[2].matchAll(/data-value-part="([^"]+)"/g)].map((m) => m[1]);
+    if (parts.length < 2) fail("index.html", "hero value breakdown lists fewer than 2 components");
+    for (const k of parts) { if (!DATA.products[k]) fail("index.html", "value breakdown component unknown: " + k); else sum += DATA.products[k].price; }
+    const shown = /data-value-sum="(\d+)">\$(\d+)</.exec(vb[2]);
+    if (!shown || Number(shown[1]) !== sum || Number(shown[2]) !== sum) fail("index.html", "hero value breakdown total " + (shown ? shown[2] : "missing") + " does not equal the sum of component prices " + sum);
+  }
+  const hero = /<section class="hero"[\s\S]*?<div class="hero-media">[\s\S]*?<\/section>/.exec(homeHtml);
+  if (!hero || !/<img\b[^>]*get-paid-system-/.test(hero[0])) fail("index.html", "hero has no Get Paid System image");
+  if (/id="planning-2027"/.test(homeHtml)) fail("index.html", "old 2027 planning strip is still on the home page");
+}
+
 // 2b. No crossed-out or reference prices anywhere on the site
 for (const f of textFiles) {
   if (!/\.(html|css)$/.test(f)) continue;
@@ -100,7 +152,7 @@ for (const f of pages) {
           if (inFooter) want = "footer";
           else if (g) want = g[1];
           else if (e) { const k = Object.keys(DATA.products).find((k) => DATA.products[k].etsyId === e[1]); want = (k && DATA.products[k].gumroad) || e[1]; }
-          else want = "inline";
+          else want = /utm_content=header$/.test(href) && /<header/.test(html.slice(0, m.index).split("</header>").pop()) ? "header" : "inline";
           const qi = href.indexOf("?");
           const params = qi < 0 ? [] : href.slice(qi + 1).split("&").filter(Boolean);
           const utm = params.filter((x) => /^utm_/.test(x)).join("&");
@@ -161,8 +213,10 @@ for (const f of pages) {
     if (!html.includes('<meta name="twitter:site" content="@VR_Entropy">')) fail(f, "twitter:site must be the product account @VR_Entropy");
   }
   if ((section === "guide" && f !== "guides/index.html") || (section === "tool" && f !== "tools/index.html")) {
-    const imgs = [...html.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
-    if (imgs.length !== 1) fail(f, "expected exactly one <img>, found " + imgs.length);
+    const allImgs = [...html.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
+    const imgs = allImgs.filter((t) => !/\ssrc="\/assets\/img\/products\//.test(t));
+    if (imgs.length !== 1) fail(f, "expected exactly one worked-example <img>, found " + imgs.length);
+    for (const t of allImgs.filter((t) => /\ssrc="\/assets\/img\/products\//.test(t))) { const src = (/\ssrc="([^"]+)"/.exec(t) || [])[1] || ""; if (!exists(src.slice(1))) fail(f, "product card image missing: " + src); if (!/\salt="[^"]{30,}"/.test(t)) fail(f, "product card image alt missing or too short"); if (!/\swidth="\d+"/.test(t) || !/\sheight="\d+"/.test(t)) fail(f, "product card image without width and height"); if (!/loading="lazy"/.test(t)) fail(f, "product card image not lazy-loaded"); }
     for (const tag of imgs) {
       const src = (/\ssrc="([^"]+)"/.exec(tag) || [])[1] || "", alt = (/\salt="([^"]*)"/.exec(tag) || [])[1] || "";
       if (alt.trim().length < 30) fail(f, "image alt text missing or too short");
