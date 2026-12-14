@@ -13,7 +13,7 @@ import openpyxl
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DP = "/workspace/digital-products"
 GPS = f"{DP}/v3/get-paid-system/Get-Paid-System"
-PACE = f"{DP}/v5-expansion/2027-income-goal-planner"
+PACE = f"{DP}/v5-expansion/2027-weekly-income-pace-tracker"
 DPI = 200
 CACHE = "/workspace/site-tools-work/inside/cache"
 
@@ -26,12 +26,75 @@ SHOTS = {
     ("contract-sow", f"{GPS}/00-Client-Contract-and-SOW-EXAMPLE.docx", 3, (0, 0, 1, 0.62)),
   ],
   "pace-tracker-2027": [
-    ("income-goal", f"{PACE}/01-2027-Income-Goal-Planner.xlsx", "Example – 2027 Income Goal", (0, 0, 0.95, 0.475)),
-    ("charts", f"{PACE}/01-2027-Income-Goal-Planner.xlsx", "Example – 2027 Income Goal", (0, 0.70, 0.85, 0.945)),
-    ("weekly-pace", f"{PACE}/01-2027-Income-Goal-Planner.xlsx", "Example – Weekly Pace", (0, 0, 1, 0.47)),
-    ("income-bookings", f"{PACE}/01-2027-Income-Goal-Planner.xlsx", "Example – Income & Bookings", (0, 0, 1, 0.075)),
+    ("income-goal", f"{PACE}/01-2027-Weekly-Income-Pace-Tracker.xlsx", "Example – 2027 Income Goal", (0, 0, 0.95, 0.475)),
+    ("charts", f"{PACE}/01-2027-Weekly-Income-Pace-Tracker.xlsx", "Example – 2027 Income Goal", (0, 0.70, 0.85, 0.945)),
+    ("weekly-pace", f"{PACE}/01-2027-Weekly-Income-Pace-Tracker.xlsx", "Example – Weekly Pace", (0, 0, 1, 0.47)),
+    ("income-bookings", f"{PACE}/01-2027-Weekly-Income-Pace-Tracker.xlsx", "Example – Income & Bookings", (0, 0, 1, 0.075)),
   ],
 }
+
+V3 = f"{DP}/v3"
+IFK = f"{V3}/invoice-follow-up-kit/Invoice-Follow-Up-Kit"
+SCP = f"{V3}/scope-creep-protection-pack/Scope-Creep-Protection-Pack"
+PGP = f"{V3}/proposal-generator-pack/Proposal-Generator-Pack"
+HRC = f"{DP}/v5-expansion/hourly-rate-calculator/01-Hourly-Rate-Calculator.xlsx"
+FRC = f"{DP}/v4-catalog/freelance-rate-calculator/Freelance-Rate-Calculator/01-Freelance-Rate-Calculator.xlsx"
+ITL = f"{DP}/v5-expansion/invoice-tracker-payment-log/01-Invoice-Tracker-and-Payment-Log.xlsx"
+FIG = f"{DP}/v4-catalog/income-goal-planner/Freelance-Income-Goal-Planner/01-Freelance-Income-Goal-Planner.xlsx"
+TAX = f"{DP}/v5-expansion/2027-freelance-income-tax-planner/01-2027-Freelance-Income-and-Tax-Set-Aside-Planner.xlsx"
+SHOTS.update({
+  "hourly-rate": [
+    ("hourly-rate", HRC, "Example – Hourly Rate", (0, 0, 1, 0.95)),
+    ("cost-of-business", HRC, "Example – Cost of Business", (0, 0, 1, 0.74)),
+    ("scenarios", HRC, "Example – Scenarios", (0, 0, 1, 0.9)),
+    ("day-package-prices", HRC, "Example – Day & Package Prices", (0, 0, 1, 0.95)),
+  ],
+  "rate-calculator": [
+    ("rate-inputs", FRC, "Example", (0, 0, 1, 0.37)),
+    ("rate-built", FRC, "Example", (0, 0.37, 1, 0.6)),
+    ("package-prices", FRC, "Example", (0, 0.6, 1, 0.77)),
+    ("what-if", FRC, "Example", (0, 0.795, 1, 0.98)),
+  ],
+  "invoice-tracker": [
+    ("invoices", ITL, "Example – Invoices", (0, 0, 0.88, 1)),
+    ("aging", ITL, "Example – Clients & Aging", (0, 0, 1, 0.252)),
+    ("charts", ITL, "Example – Clients & Aging", (0, 0.575, 0.95, 0.97)),
+    ("payments", ITL, "Example – Payments", (0, 0, 1, 1)),
+  ],
+  "income-goal": [
+    ("plan", FIG, "Example – Plan", (0, 0, 1, 0.29)),
+    ("pace-streams", FIG, "Example – Plan", (0, 0.305, 1, 0.435)),
+    ("charts", FIG, "Example – Plan", (0, 0.78, 1, 0.965)),
+    ("income-log", FIG, "Example – Income Log", (0, 0, 1, 0.55)),
+  ],
+  "tax-planner-2027": [
+    ("plan", TAX, "Example – 2027 Plan", (0, 0, 1, 0.375)),
+    ("quarterly", TAX, "Example – 2027 Plan", (0, 0.385, 1, 0.5)),
+    ("charts", TAX, "Example – 2027 Plan", (0, 0.755, 1, 0.958)),
+    ("payers-1099", TAX, "Example – 1099 Payers", (0, 0, 1, 0.3)),
+    ("mileage", TAX, "Example – Mileage", (0, 0, 1, 1)),
+  ],
+  "invoice-kit": [
+    ("tracker", f"{IFK}/01-Invoice-Payment-Tracker.xlsx", "Example – Invoices", (0, 0, 0.8, 1)),
+    ("timeline", f"{IFK}/02-Email-Templates-EXAMPLE.docx", 1, (0, 0, 1, 0.6)),
+    ("firm-notices", f"{IFK}/02-Email-Templates-EXAMPLE.docx", 3, (0, 0.195, 1, 0.81)),
+    ("bonus", f"{IFK}/02-Email-Templates-EXAMPLE.docx", 4, (0, 0.455, 1, 0.95)),
+  ],
+  "scope-pack": [
+    ("change-log", f"{SCP}/01-Scope-Change-Log.xlsx", "Example – Change Log", (0, 0, 0.84, 1)),
+    ("projects", f"{SCP}/01-Scope-Change-Log.xlsx", "Example – Projects", (0, 0, 0.88, 1)),
+    ("mini-agreement", f"{SCP}/02-Mini-Agreement-EXAMPLE.docx", 1, (0, 0, 1, 0.6)),
+    ("change-order", f"{SCP}/03-Change-Order-EXAMPLE.docx", 1, (0, 0, 1, 0.6)),
+    ("scripts", f"{SCP}/04-Scope-Scripts-and-Snippets-EXAMPLE.docx", 1, (0, 0, 1, 0.6)),
+  ],
+  "proposal-pack": [
+    ("calculator", f"{PGP}/01-Proposal-Pricing-Calculator.xlsx", "Example Calculator", (0, 0, 1, 0.44)),
+    ("packages", f"{PGP}/01-Proposal-Pricing-Calculator.xlsx", "Example Calculator", (0, 0.6, 1, 0.97)),
+    ("proposal", f"{PGP}/02-Proposal-Template-EXAMPLE.docx", 1, (0, 0, 1, 0.6)),
+    ("proposal-pricing", f"{PGP}/02-Proposal-Template-EXAMPLE.docx", 2, (0, 0, 1, 0.6)),
+    ("playbook", f"{PGP}/03-Pricing-and-Follow-Up-Playbook-EXAMPLE.docx", 1, (0, 0, 1, 0.6)),
+  ],
+})
 
 def render(src):
     """Return list of page PNG paths for src (cached by file mtime)."""
@@ -65,8 +128,11 @@ def trim(im):
     return im.crop((max(0, cols.min() - pad), max(0, rows.min() - pad), min(im.size[0], cols.max() + pad), min(im.size[1], rows.max() + pad)))
 
 def main():
-    manifest = {}
+    mf = os.path.join(ROOT, "site-src", "inside-shots.json")
+    manifest = json.load(open(mf)) if os.path.exists(mf) else {}
+    only = sys.argv[1:]
     for prod, shots in SHOTS.items():
+        if only and prod not in only: continue
         od = os.path.join(ROOT, "assets", "img", "inside", prod)
         os.makedirs(od, exist_ok=True)
         manifest[prod] = {}

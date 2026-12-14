@@ -30,22 +30,213 @@
   "income-goal": {
    "w": 800,
    "h": 387,
-   "src": "v5-expansion/2027-income-goal-planner/01-2027-Income-Goal-Planner.xlsx"
+   "src": "v5-expansion/2027-weekly-income-pace-tracker/01-2027-Weekly-Income-Pace-Tracker.xlsx"
   },
   "charts": {
    "w": 800,
    "h": 223,
-   "src": "v5-expansion/2027-income-goal-planner/01-2027-Income-Goal-Planner.xlsx"
+   "src": "v5-expansion/2027-weekly-income-pace-tracker/01-2027-Weekly-Income-Pace-Tracker.xlsx"
   },
   "weekly-pace": {
    "w": 800,
    "h": 355,
-   "src": "v5-expansion/2027-income-goal-planner/01-2027-Income-Goal-Planner.xlsx"
+   "src": "v5-expansion/2027-weekly-income-pace-tracker/01-2027-Weekly-Income-Pace-Tracker.xlsx"
   },
   "income-bookings": {
    "w": 800,
    "h": 506,
-   "src": "v5-expansion/2027-income-goal-planner/01-2027-Income-Goal-Planner.xlsx"
+   "src": "v5-expansion/2027-weekly-income-pace-tracker/01-2027-Weekly-Income-Pace-Tracker.xlsx"
+  }
+ },
+ "proposal-pack": {
+  "calculator": {
+   "w": 800,
+   "h": 278,
+   "src": "v3/proposal-generator-pack/Proposal-Generator-Pack/01-Proposal-Pricing-Calculator.xlsx"
+  },
+  "packages": {
+   "w": 800,
+   "h": 234,
+   "src": "v3/proposal-generator-pack/Proposal-Generator-Pack/01-Proposal-Pricing-Calculator.xlsx"
+  },
+  "proposal": {
+   "w": 800,
+   "h": 681,
+   "src": "v3/proposal-generator-pack/Proposal-Generator-Pack/02-Proposal-Template-EXAMPLE.docx"
+  },
+  "proposal-pricing": {
+   "w": 800,
+   "h": 681,
+   "src": "v3/proposal-generator-pack/Proposal-Generator-Pack/02-Proposal-Template-EXAMPLE.docx"
+  },
+  "playbook": {
+   "w": 800,
+   "h": 681,
+   "src": "v3/proposal-generator-pack/Proposal-Generator-Pack/03-Pricing-and-Follow-Up-Playbook-EXAMPLE.docx"
+  }
+ },
+ "rate-calculator": {
+  "rate-inputs": {
+   "w": 800,
+   "h": 298,
+   "src": "v4-catalog/freelance-rate-calculator/Freelance-Rate-Calculator/01-Freelance-Rate-Calculator.xlsx"
+  },
+  "rate-built": {
+   "w": 800,
+   "h": 186,
+   "src": "v4-catalog/freelance-rate-calculator/Freelance-Rate-Calculator/01-Freelance-Rate-Calculator.xlsx"
+  },
+  "package-prices": {
+   "w": 800,
+   "h": 137,
+   "src": "v4-catalog/freelance-rate-calculator/Freelance-Rate-Calculator/01-Freelance-Rate-Calculator.xlsx"
+  },
+  "what-if": {
+   "w": 800,
+   "h": 149,
+   "src": "v4-catalog/freelance-rate-calculator/Freelance-Rate-Calculator/01-Freelance-Rate-Calculator.xlsx"
+  }
+ },
+ "invoice-tracker": {
+  "invoices": {
+   "w": 800,
+   "h": 322,
+   "src": "v5-expansion/invoice-tracker-payment-log/01-Invoice-Tracker-and-Payment-Log.xlsx"
+  },
+  "aging": {
+   "w": 800,
+   "h": 309,
+   "src": "v5-expansion/invoice-tracker-payment-log/01-Invoice-Tracker-and-Payment-Log.xlsx"
+  },
+  "charts": {
+   "w": 800,
+   "h": 512,
+   "src": "v5-expansion/invoice-tracker-payment-log/01-Invoice-Tracker-and-Payment-Log.xlsx"
+  },
+  "payments": {
+   "w": 800,
+   "h": 403,
+   "src": "v5-expansion/invoice-tracker-payment-log/01-Invoice-Tracker-and-Payment-Log.xlsx"
+  }
+ },
+ "tax-planner-2027": {
+  "plan": {
+   "w": 800,
+   "h": 378,
+   "src": "v5-expansion/2027-freelance-income-tax-planner/01-2027-Freelance-Income-and-Tax-Set-Aside-Planner.xlsx"
+  },
+  "quarterly": {
+   "w": 800,
+   "h": 116,
+   "src": "v5-expansion/2027-freelance-income-tax-planner/01-2027-Freelance-Income-and-Tax-Set-Aside-Planner.xlsx"
+  },
+  "charts": {
+   "w": 800,
+   "h": 204,
+   "src": "v5-expansion/2027-freelance-income-tax-planner/01-2027-Freelance-Income-and-Tax-Set-Aside-Planner.xlsx"
+  },
+  "payers-1099": {
+   "w": 800,
+   "h": 253,
+   "src": "v5-expansion/2027-freelance-income-tax-planner/01-2027-Freelance-Income-and-Tax-Set-Aside-Planner.xlsx"
+  },
+  "mileage": {
+   "w": 800,
+   "h": 262,
+   "src": "v5-expansion/2027-freelance-income-tax-planner/01-2027-Freelance-Income-and-Tax-Set-Aside-Planner.xlsx"
+  }
+ },
+ "invoice-kit": {
+  "tracker": {
+   "w": 800,
+   "h": 228,
+   "src": "v3/invoice-follow-up-kit/Invoice-Follow-Up-Kit/01-Invoice-Payment-Tracker.xlsx"
+  },
+  "timeline": {
+   "w": 800,
+   "h": 678,
+   "src": "v3/invoice-follow-up-kit/Invoice-Follow-Up-Kit/02-Email-Templates-EXAMPLE.docx"
+  },
+  "firm-notices": {
+   "w": 800,
+   "h": 714,
+   "src": "v3/invoice-follow-up-kit/Invoice-Follow-Up-Kit/02-Email-Templates-EXAMPLE.docx"
+  },
+  "bonus": {
+   "w": 800,
+   "h": 560,
+   "src": "v3/invoice-follow-up-kit/Invoice-Follow-Up-Kit/02-Email-Templates-EXAMPLE.docx"
+  }
+ },
+ "hourly-rate": {
+  "hourly-rate": {
+   "w": 800,
+   "h": 448,
+   "src": "v5-expansion/hourly-rate-calculator/01-Hourly-Rate-Calculator.xlsx"
+  },
+  "cost-of-business": {
+   "w": 800,
+   "h": 386,
+   "src": "v5-expansion/hourly-rate-calculator/01-Hourly-Rate-Calculator.xlsx"
+  },
+  "scenarios": {
+   "w": 800,
+   "h": 445,
+   "src": "v5-expansion/hourly-rate-calculator/01-Hourly-Rate-Calculator.xlsx"
+  },
+  "day-package-prices": {
+   "w": 800,
+   "h": 656,
+   "src": "v5-expansion/hourly-rate-calculator/01-Hourly-Rate-Calculator.xlsx"
+  }
+ },
+ "income-goal": {
+  "plan": {
+   "w": 800,
+   "h": 359,
+   "src": "v4-catalog/income-goal-planner/Freelance-Income-Goal-Planner/01-Freelance-Income-Goal-Planner.xlsx"
+  },
+  "pace-streams": {
+   "w": 800,
+   "h": 161,
+   "src": "v4-catalog/income-goal-planner/Freelance-Income-Goal-Planner/01-Freelance-Income-Goal-Planner.xlsx"
+  },
+  "charts": {
+   "w": 800,
+   "h": 229,
+   "src": "v4-catalog/income-goal-planner/Freelance-Income-Goal-Planner/01-Freelance-Income-Goal-Planner.xlsx"
+  },
+  "income-log": {
+   "w": 800,
+   "h": 356,
+   "src": "v4-catalog/income-goal-planner/Freelance-Income-Goal-Planner/01-Freelance-Income-Goal-Planner.xlsx"
+  }
+ },
+ "scope-pack": {
+  "change-log": {
+   "w": 800,
+   "h": 181,
+   "src": "v3/scope-creep-protection-pack/Scope-Creep-Protection-Pack/01-Scope-Change-Log.xlsx"
+  },
+  "projects": {
+   "w": 800,
+   "h": 133,
+   "src": "v3/scope-creep-protection-pack/Scope-Creep-Protection-Pack/01-Scope-Change-Log.xlsx"
+  },
+  "mini-agreement": {
+   "w": 800,
+   "h": 681,
+   "src": "v3/scope-creep-protection-pack/Scope-Creep-Protection-Pack/02-Mini-Agreement-EXAMPLE.docx"
+  },
+  "change-order": {
+   "w": 800,
+   "h": 681,
+   "src": "v3/scope-creep-protection-pack/Scope-Creep-Protection-Pack/03-Change-Order-EXAMPLE.docx"
+  },
+  "scripts": {
+   "w": 800,
+   "h": 678,
+   "src": "v3/scope-creep-protection-pack/Scope-Creep-Protection-Pack/04-Scope-Scripts-and-Snippets-EXAMPLE.docx"
   }
  }
 }
