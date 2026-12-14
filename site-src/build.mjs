@@ -86,6 +86,71 @@ const SHORT = {
   "timesheet": "A weekly timesheet that splits billable from non-billable time.",
   "pace-tracker-2027": "Sets monthly targets and shows week by week whether you are ahead or behind."
 };
+// Round 3: on-site product pages (clean URLs under /templates/). The card's name link goes to the page; its buy button still goes to Gumroad.
+export const PRODUCT_PAGE = { "get-paid-system": "/templates/get-paid-system/", "pace-tracker-2027": "/templates/2027-weekly-income-pace-tracker/" };
+// "Which one do I need?" for products that overlap. Every line is based on what the files do (READMEs and workbook tabs checked 2026-12-14).
+export const CHOOSE = {
+  "hourly-rate": "you want your rate built up like a salary: pay, benefits, time off and an itemized cost of business, with side-by-side scenarios.",
+  "rate-calculator": "you already charge a rate and want to check it against your income goal, see the raise you need and price packages.",
+  "invoice-template": "you need to make and print invoices, with a client list and a simple paid, open or overdue log.",
+  "invoice-tracker": "you already send invoices and want to log partial payments, see aging by client and your average days to pay.",
+  "invoice-kit": "invoices are paid late and you want the tracker to tell you which follow-up email to send next, plus the emails.",
+  "time-tracker": "you bill by the hour and want invoice line items built from the time you logged.",
+  "income-goal": "you want a simple income goal with monthly targets for any year you choose.",
+  "pace-tracker-2027": "you want to track 2027 week by week and count booked work as well as money already paid.",
+  "tax-planner-2027": "you want your 2027 income goal, tax set-aside, expenses, 1099 payers and mileage in one workbook.",
+  "get-paid-system": "you want invoices, scope changes and proposals handled with one set of files, plus a contract and a 7-day plan to set it all up."
+};
+export const COMPARE = [
+  ["rates", "Rate calculators", "Both work out an hourly rate from what you need to earn. They start from different places.", [
+    ["hourly-rate", "Pay plus benefits (health insurance, retirement), a Cost of Business tab with itemized costs, break-even and floor rates, an employee-equivalent rate, four side-by-side scenarios, day, retainer and package prices, and a quote check."],
+    ["rate-calculator", "Rate from take-home goal, expenses, your tax set-aside % and billable utilization; a minimum viable rate; a current-rate check (raise needed, yearly gap); project quotes; a what-if grid by utilization and hours per day. Also in the Pricing &amp; Proposals Bundle."]]],
+  ["invoices", "Invoice tools", "One makes invoices, one tracks payments, one chases late ones, and one turns logged hours into an invoice.", [
+    ["invoice-template", "A printable invoice (14 line items, discount, optional sales tax, deposit), a client list, and an invoice log with Paid, Open and Overdue."],
+    ["invoice-tracker", "A payment log that handles partial payments, statuses including Partly paid, aging per client (Current to 90+ days), average days to pay, and invoiced vs collected charts."],
+    ["invoice-kit", "A payment tracker that names the next follow-up email and its send date, plus an 8-step email sequence, 4 bonus templates and a phone script in Word (.docx) and PDF."],
+    ["time-tracker", "A time log with rounding and per-client rates, a summary by client and month, and an invoice tab that builds line items for any client and date range. Also in the Invoicing &amp; Time Bundle."]]],
+  ["goals", "Income goal planners", "All three set an income goal and compare what you earn against it.", [
+    ["income-goal", "Works for any year (you type the year). Monthly targets with seasonal weights, an income log, ahead or behind, projects needed, and income by stream and by client."],
+    ["pace-tracker-2027", "Built on the 2027 calendar. Goal and stretch goal, Paid vs Booked income, a forecast, all 53 weeks of pace, quarterly and per-stream goals, and a monthly review column. Goal planning only."],
+    ["tax-planner-2027", "2027 monthly targets plus a set-aside at your own %, quarterly estimated-tax reminder dates to verify, an expense log, a 1099 payer list and a mileage log. Not tax advice."]]]
+];
+const chooseHtml = (k, cls) => (CHOOSE[k] ? '<p class="' + (cls || "pcard-choose") + '"><strong>Choose this if</strong> ' + CHOOSE[k] + "</p>" : "");
+function compareHtml(h, only) {
+  const cardLink = (k) => (PRODUCT_PAGE[k] ? url(PRODUCT_PAGE[k]) : url("/templates/#card-" + k));
+  const groups = COMPARE.filter((g) => !only || g[0] === only);
+  if (!groups.length) throw new Error("unknown compare group " + only);
+  return groups.map(([id, title, lead, rows]) => '<div class="cmp" id="cmp-' + id + '">' + (only ? "" : '<h3>' + title + "</h3>") + '<p class="cmp-lead">' + lead + '</p><div class="cmp-grid cols-' + rows.length + '">' +
+    rows.map(([k, adds]) => '<div class="cmp-item' + (h.product === k ? " is-current" : "") + '"><p class="cmp-name">' + (h.product === k ? "<strong>" + esc(P[k].name) + "</strong> (this page)" : '<a href="' + cardLink(k) + '">' + esc(P[k].name) + "</a>") +
+      ' <span class="cmp-price"><span data-price="' + k + '">' + priceTxt(k) + "</span></span></p>" + chooseHtml(k, "cmp-choose") + '<p class="cmp-adds">' + adds + "</p></div>").join("") + "</div></div>").join("\n");
+}
+// Get Paid System value sentence (home hero and its product page). To drop the $72 comparison, change only this line.
+const VALUE_PARTS = ["invoice-kit", "scope-pack", "proposal-pack"];
+function valueLineHtml() {
+  const gps = "get-paid-system", sum = VALUE_PARTS.reduce((a, k) => a + P[k].price, 0);
+  return '<p class="value-line" data-value-bundle="' + gps + '" data-value-parts="' + VALUE_PARTS.join(" ") + '" data-value-sum="' + sum + '">' + "The three kits are $" + sum + ' bought separately; the System adds the dashboard, contract and playbook for <span data-price="' + gps + '">' + priceTxt(gps) + "</span>." + "</p>";
+}
+// "See inside" screenshots, rendered from the real product files by site-src/make-inside-shots.py (sizes in site-src/inside-shots.json).
+const INSIDE = JSON.parse(fs.readFileSync(ROOT + "site-src/inside-shots.json", "utf8"));
+function insideList(page) {
+  const k = page.product, m = INSIDE[k] || {};
+  return (page.inside || []).map(([name, caption, alt]) => {
+    if (!m[name]) throw new Error("no rendered screenshot " + k + "/" + name + "; run site-src/make-inside-shots.py");
+    const b = "/assets/img/inside/" + k + "/" + name;
+    return { name, caption, alt, w: m[name].w, h: m[name].h, src: b + "-800.webp", src1600: b + "-1600.webp" };
+  });
+}
+function insideHtml(page) {
+  const shots = insideList(page);
+  if (shots.length < 3 || shots.length > 5) throw new Error(page.source + ": need 3 to 5 see-inside screenshots");
+  return '<div class="inside' + (shots.length % 2 ? " odd" : "") + '">' + shots.map((s) => '<figure><a href="' + url(s.src1600) + '" aria-label="Open a larger view: ' + esc(s.caption.replace(/<[^>]+>/g, "")) + '"><img src="' + url(s.src) + '" srcset="' + url(s.src) + " 800w, " + url(s.src1600) + ' 1600w" sizes="(min-width: 1000px) 560px, 92vw" width="' + s.w + '" height="' + s.h + '" loading="lazy" decoding="async" alt="' + esc(s.alt) + '"></a><figcaption>' + s.caption + "</figcaption></figure>").join("") + "</div>";
+}
+function buyBox(k, h, formats) {
+  const p = P[k];
+  const href = productUrl(k, "gumroad", h.medium, h.slug, "buybox");
+  return '<div class="buybox"><a class="buy big-buy" href="' + esc(href) + '" rel="noopener" data-goatcounter-click="click-gumroad-' + p.gumroad + '" data-product="' + k + '" aria-label="' + esc("Buy " + p.name + " for " + priceTxt(k) + " on Gumroad") + '">Buy now &middot; <span data-price="' + k + '">' + priceTxt(k) + "</span></a>" +
+    '<p class="hero-trust"><span>Secure checkout on Gumroad</span><span>' + REFUND_LINE + "</span></p>" + (formats ? '<p class="buy-formats">' + formats + "</p>" : "") + "</div>";
+}
 function pimg(key, sizes, eager) {
   const a = "/assets/img/products/" + key;
   return '<img src="' + a + '-400.webp" srcset="' + a + '-400.webp 400w, ' + a + '-800.webp 800w" sizes="' + sizes + '" width="400" height="400" alt="' + esc(IMG_ALT[key]) + '"' +
@@ -105,8 +170,8 @@ function productCard(key, o) {
   return '<article class="pcard' + (b ? " is-bundle" : "") + (o.inline ? " inline-card" : "") + '" data-card="' + key + '"' + (o.id ? ' id="card-' + key + '"' : "") + ">" +
     '<div class="pcard-img">' + pimg(key, o.sizes || "(min-width: 1040px) 270px, (min-width: 640px) 45vw, 92vw") + "</div>" +
     '<div class="pcard-body">' + (kicker ? '<p class="pcard-kicker">' + kicker + "</p>" : "") +
-    '<h3 class="pcard-name"><a class="stretch" href="' + esc(href) + '"' + ev + ">" + esc(p.name) + "</a></h3>" +
-    '<p class="pcard-desc">' + (SHORT[key] || "") + "</p>" +
+    '<h3 class="pcard-name">' + (PRODUCT_PAGE[key] ? '<a class="stretch" href="' + url(PRODUCT_PAGE[key]) + '" data-page="' + key + '">' : '<a class="stretch" href="' + esc(href) + '"' + ev + ">") + esc(p.name) + "</a></h3>" +
+    '<p class="pcard-desc">' + (SHORT[key] || "") + "</p>" + chooseHtml(key) + (PRODUCT_PAGE[key] ? '<p class="pcard-more">See inside &rarr;</p>' : "") +
     '<p class="pcard-foot"><a class="buy' + (b ? "" : " outline") + '" href="' + esc(href) + '"' + ev + ' aria-label="' + esc(label) + '">' + (b ? "Get the bundle" : "Buy") +
     ' &middot; <span class="pcard-price"><span data-price="' + key + '">' + priceTxt(key) + "</span></span></a></p>" +
     "</div></article>";
@@ -132,7 +197,7 @@ function catalogHtml(h) {
   const listed = GROUPS.flatMap((g) => g[4]);
   for (const k of Object.keys(P)) if (!listed.includes(k)) throw new Error("catalog is missing product " + k);
   if (new Set(listed).size !== listed.length) throw new Error("catalog lists a product twice");
-  const jump = '<nav class="jump" aria-label="Template categories">' + GROUPS.map((g) => '<a href="#' + g[0] + '">' + g[2] + ' <span class="count">' + g[4].length + "</span></a>").join("") + "</nav>";
+  const jump = '<nav class="jump" aria-label="Template categories">' + GROUPS.map((g) => '<a href="#' + g[0] + '">' + g[2] + ' <span class="count">' + g[4].length + "</span></a>").join("") + '<a href="#compare">Which one?</a></nav>';
   return jump + "\n" + GROUPS.map(([id, title, , lead, keys, cols]) => '<section class="pgroup" id="' + id + '" aria-labelledby="' + id + '-h">\n<h2 id="' + id + '-h">' + title + '</h2>\n<p class="section-lead">' + lead + '</p>\n<div class="pgrid cols-' + cols + '">\n' +
     keys.map((k) => productCard(k, { medium: h.medium, slug: h.slug, id: true })).join("\n") + "\n</div>\n</section>").join("\n");
 }
@@ -155,6 +220,12 @@ function expand(s, h) {
       case "card": return productCard(a[0], { medium: h.medium, slug: h.slug, content: a[1] || "card", inline: true });
       case "related": return relatedBox(a[0], h, a[1]);
       case "catalog": return catalogHtml(h);
+      case "compare": return compareHtml(h, a[0] || undefined);
+      case "choose": return chooseHtml(a[0], "choose-line");
+      case "buybox": return buyBox(a[0], h, h.page.formats);
+      case "inside": return insideHtml(h.page);
+      case "value": return valueLineHtml();
+      case "cover": return pimg(a[0], "(min-width: 900px) 440px, 92vw", true).replace('width="400" height="400"', 'width="800" height="800"').replace('-400.webp" srcset', '-800.webp" srcset');
       case "free": return freeCard(h, a[0] || "card");
       case "mark": return '<img class="mark-lg" src="/assets/img/brand/logo-mark-128.png" width="64" height="64" alt="Get Paid Kit logo: a document with a green check mark">';
       case "gc": { const v = (args || "").split("^"); return CONFIG.GOATCOUNTER_CODE ? v[0] : v[1]; }
@@ -184,7 +255,7 @@ function helpers(page) {
   const slug = segs.length ? segs[segs.length - 1].replace(/\.html$/, "") : "home";
   const a = (href, text, ev, extra) => '<a href="' + esc(href) + '" rel="noopener"' + (ev ? ' data-goatcounter-click="' + ev + '"' : "") + (extra || "") + ">" + text + "</a>";
   const h = {
-    medium, slug, P, url, abs, esc,
+    medium, slug, P, url, abs, esc, page, product: page.product,
     price: (k) => '<span data-price="' + k + '">' + priceTxt(k) + "</span>",
     name: (k) => esc(P[k].name),
     // One store per product: inline product links go to Gumroad. Etsy appears only as the footer "Also on Etsy" shop link.
@@ -282,6 +353,13 @@ function jsonld(page) {
     author: { "@type": "Organization", name: "Get Paid Kit", url: abs("/") }, publisher: { "@id": ORG_ID }, image: abs(page.ogImage || "/og-image_1200x630.png"), mainEntityOfPage: canon });
   else if (page.kind === "collection") g.push({ "@type": "CollectionPage", name: page.h1, url: canon, description: page.desc, publisher: { "@id": ORG_ID } });
   else if (page.kind === "about") g.push({ "@type": "AboutPage", name: page.h1, url: canon, description: page.desc, about: { "@id": ORG_ID } });
+  else if (page.kind === "product") {
+    const k = page.product, p = P[k];
+    g.push({ "@type": "Product", "@id": canon + "#product", name: p.name, description: page.desc, image: [abs("/assets/img/products/" + k + "-800.webp")].concat(insideList(page).map((s) => abs(s.src1600))),
+      sku: p.gumroad, productID: p.etsyId, brand: { "@type": "Brand", name: "Get Paid Kit" }, url: canon,
+      offers: { "@type": "Offer", price: p.price.toFixed(2), priceCurrency: DATA.currency || "USD", availability: "https://schema.org/InStock", itemCondition: "https://schema.org/NewCondition",
+        url: "https://getpaidkitco.gumroad.com/l/" + p.gumroad, seller: { "@id": ORG_ID }, hasMerchantReturnPolicy: RETURN_POLICY } });
+  }
   else if (page.kind === "page") g.push({ "@type": "WebPage", name: page.h1, url: canon, description: page.desc });
   if (page.kind === "about") g[0] = orgNode(true);
   g.push({ "@type": "BreadcrumbList", itemListElement: crumbsOf(page).map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c[0], item: abs(c[1]) })) });
@@ -372,11 +450,7 @@ function patchHome(pages) {
   const seasonal = '<aside class="seasonal" aria-label="2027 planning"><div class="wrap"><p><strong>Planning 2027?</strong> <a href="' + url("/templates/#y2027") + '">See the 2027 planners &rarr;</a></p></div></aside>';
 
   // Hero. Figures checked against products.json and the live Gumroad listing (45 files, 7-day setup plan, 8 scripts).
-  const parts = ["invoice-kit", "scope-pack", "proposal-pack"];
-  const sum = parts.reduce((a, k) => a + P[k].price, 0);
   const gps = "get-paid-system";
-  // To drop the $72 comparison, change only this line.
-  const valueLine = "The three kits are $" + sum + ' bought separately; the System adds the dashboard, contract and playbook for <span data-price="' + gps + '">' + priceTxt(gps) + "</span>.";
   const hero = '<section class="hero" aria-labelledby="hero-h">\n' +
     '<h1 id="hero-h">Stop chasing. Start collecting.</h1>\n' +
     '<div class="hero-grid">\n<div class="hero-copy">\n' +
@@ -388,7 +462,7 @@ function patchHome(pages) {
     "<li><strong>For freelancers and small service businesses:</strong> every file comes as a worked example and a blank copy.</li>\n</ul>\n" +
     '<div class="hero-buy"><a class="buy big-buy" href="' + esc(gumHome(gps)) + '" rel="noopener" data-goatcounter-click="click-gumroad-' + P[gps].gumroad + '" data-product="' + gps + '">Buy ' + esc(P[gps].name) + ' &middot; <span data-price="' + gps + '">' + priceTxt(gps) + "</span></a>\n" +
     '<p class="hero-trust"><span>Secure checkout on Gumroad</span><span>' + REFUND_LINE + "</span></p></div>\n" +
-    '<p class="value-line" data-value-bundle="' + gps + '" data-value-parts="' + parts.join(" ") + '" data-value-sum="' + sum + '">' + valueLine + "</p>\n" +
+    valueLineHtml() + "\n" +
     '<details class="included"><summary>See everything included</summary><ul>\n' +
     "<li><strong>Invoice Follow-Up Kit:</strong> payment tracker (.xlsx), 8-step email sequence, 4 bonus templates and a phone script (.docx, .pdf).</li>\n" +
     "<li><strong>Scope-Creep Protection Pack:</strong> scope-change log (.xlsx), mini-agreement, change order and scope scripts (.docx, .pdf).</li>\n" +
@@ -398,6 +472,7 @@ function patchHome(pages) {
     "<li><strong>Get Paid Playbook</strong> (.docx, .pdf): a 7-day setup plan, a client-facing Rules of Engagement page and 8 scripts.</li>\n" +
     "<li><strong>Quick-Start guide</strong> (PDF, 1 page): how the whole system fits together.</li>\n" +
     "</ul><p>The extras are only sold as part of the System.</p></details>\n" +
+    '<p class="hero-more"><a href="' + url(PRODUCT_PAGE[gps]) + '">See inside: screenshots of the dashboard, playbook, emails and contract &rarr;</a></p>\n' +
     "</div>\n" +
     '<div class="hero-media">' + pimg(gps, "(min-width: 900px) 440px, 92vw", true).replace('width="400" height="400"', 'width="800" height="800"').replace('-400.webp" srcset', '-800.webp" srcset') + "</div>\n" +
     "</div>\n</section>";
@@ -465,7 +540,8 @@ write("robots.txt", "# Served at the root of the custom domain getpaidkitco.com.
 const LLMS_UTM = "?utm_source=llms&utm_medium=referral&utm_campaign=llms-txt";
 write("llms.txt", "# Get Paid Kit\n\n> Get Paid Kit makes templates that help freelancers get paid on time: invoices and follow-ups, scope protection, proposals, rates, time and income tracking, and expense and tax set-asides.\n\nSpreadsheet format: Excel (.xlsx). Digital download, one-time purchase. Prices $6 to $49.\nTemplates are examples, not legal or financial advice. Tax content: Not tax advice. For organizing only; confirm amounts and dates with a tax professional or the IRS.\n\n## Free tools\n" +
   pages.filter((p) => p.kind === "tool").map((p) => "- [" + p.h1 + "](" + abs(p.path) + "): " + p.desc).join("\n") + "\n\n## Guides\n" +
-  pages.filter((p) => p.kind === "guide").map((p) => "- [" + p.h1 + "](" + abs(p.path) + "): " + p.desc).join("\n") + "\n\n## Templates\n- [All templates](" + abs("/templates/") + "): bundles, kits, single templates and 2027 planners.\n\n## About\n- [About Get Paid Kit](" + abs("/about/") + "): who we are, how the tools work, disclaimers.\n- [Free download: 3 Emails to Rescue a Late Invoice](" + DATA.leadmagnet.url.replace(/[?].*$/, "") + LLMS_UTM + ")\n\n## Shops\n- Etsy: " + DATA.etsyShop + LLMS_UTM + "\n- Gumroad: " + DATA.gumroadStore + LLMS_UTM + "\n\n## Contact\n- Email: " + CONFIG.CONTACT_EMAIL + "\n");
+  pages.filter((p) => p.kind === "guide").map((p) => "- [" + p.h1 + "](" + abs(p.path) + "): " + p.desc).join("\n") + "\n\n## Templates\n- [All templates](" + abs("/templates/") + "): bundles, kits, single templates and 2027 planners.\n" +
+  pages.filter((p) => p.kind === "product").map((p) => "- [" + p.h1 + "](" + abs(p.path) + "): " + p.desc).join("\n") + "\n\n## About\n- [About Get Paid Kit](" + abs("/about/") + "): who we are, how the tools work, disclaimers.\n- [Free download: 3 Emails to Rescue a Late Invoice](" + DATA.leadmagnet.url.replace(/[?].*$/, "") + LLMS_UTM + ")\n\n## Shops\n- Etsy: " + DATA.etsyShop + LLMS_UTM + "\n- Gumroad: " + DATA.gumroadStore + LLMS_UTM + "\n\n## Contact\n- Email: " + CONFIG.CONTACT_EMAIL + "\n");
 write(INDEXNOW_KEY + ".txt", INDEXNOW_KEY);
 write(".nojekyll", "");
 console.log("built " + pages.length + " pages + home patch, sitemap (" + indexable.length + " URLs), robots.txt, llms.txt");
