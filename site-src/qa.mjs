@@ -570,6 +570,9 @@ for (const f of ["tools/late-invoice-email-generator/index.html", "tools/freelan
     if (!card.includes('<a class="stretch" href="' + urlPath + '"')) fail("templates/index.html", "card " + k + " does not link to its product page");
     if (home.includes('data-card="' + k + '"')) { const hc = (new RegExp('<article class="pcard[^"]*" data-card="' + k + '"[^>]*>([\\s\\S]*?)</article>').exec(home) || [, ""])[1]; if (!hc.includes('href="' + urlPath + '"')) fail("index.html", "home card " + k + " does not link to its product page"); }
   }
+  // The Pace Tracker download was renamed (Dec 14, 2026); no page may tell buyers it carries the old "2027 Income Goal Planner" name. The Gumroad slug keeps the old name on purpose.
+  for (const k of Object.keys(R3)) if (/2027 Income Goal Planner/i.test(strip(rd(R3[k])))) fail(R3[k], "mentions the old Pace Tracker name \"2027 Income Goal Planner\"");
+  if (/2027 Income Goal Planner/i.test(strip(tpl)) || /2027 Income Goal Planner/i.test(strip(home))) fail("templates/index.html", "mentions the old Pace Tracker name");
   if (!home.includes('href="/templates/get-paid-system/"')) fail("index.html", "home hero does not link to the Get Paid System page");
   // "Choose this if" on every overlapping card, and the comparison section on /templates/
   for (const k of [...OVERLAP, ...CHOOSE_ALSO]) {
