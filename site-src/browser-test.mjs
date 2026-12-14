@@ -183,7 +183,7 @@ for (const [p, n] of [["/guides/late-invoice-email/", "guide1-late-invoice-email
 
 // Redesign: header on every page, product cards with loaded images, prices and Buy buttons, hero value sum, no horizontal overflow at 375 and 1280
 {
-  const paths = ["/", "/templates/", "/templates/get-paid-system/", "/templates/2027-weekly-income-pace-tracker/", "/tools/", "/guides/", "/about/", "/privacy/", "/404.html", "/tools/late-invoice-email-generator/", "/tools/freelance-hourly-rate-calculator/", "/tools/invoice-due-date-calculator/", "/tools/freelance-tax-set-aside-calculator/", "/guides/late-invoice-email/", "/guides/freelance-hourly-rate/", "/guides/freelance-taxes-set-aside/", "/guides/net-30-payment-terms/", "/guides/unpaid-invoice-what-to-do/", "/guides/price-a-freelance-project/"];
+  const paths = ["/", "/templates/", "/templates/get-paid-system/", "/templates/2027-weekly-income-pace-tracker/", "/templates/hourly-rate-calculator/", "/templates/freelance-rate-calculator/", "/templates/invoice-tracker-payment-log/", "/templates/freelance-income-goal-planner/", "/templates/2027-income-tax-set-aside-planner/", "/templates/invoice-follow-up-kit/", "/templates/scope-creep-protection-pack/", "/templates/proposal-generator-pack/", "/tools/", "/guides/", "/about/", "/privacy/", "/404.html", "/tools/late-invoice-email-generator/", "/tools/freelance-hourly-rate-calculator/", "/tools/invoice-due-date-calculator/", "/tools/freelance-tax-set-aside-calculator/", "/guides/late-invoice-email/", "/guides/freelance-hourly-rate/", "/guides/freelance-taxes-set-aside/", "/guides/net-30-payment-terms/", "/guides/unpaid-invoice-what-to-do/", "/guides/price-a-freelance-project/"];
   for (const width of [1280, 375]) for (const pth of paths) {
     const pg = await open(pth, width);
     await pg.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 40)); } window.scrollTo(0, 0); });
@@ -280,7 +280,7 @@ for (const [p, n] of [["/guides/late-invoice-email/", "guide1-late-invoice-email
 
 // Round 3: product pages, card links, "Choose this if" lines and the comparison section
 {
-  const PPAGES = [["/templates/get-paid-system/", "get-paid-system", 5], ["/templates/2027-weekly-income-pace-tracker/", "pace-tracker-2027", 4]];
+  const PPAGES = [["/templates/get-paid-system/", "get-paid-system", 5], ["/templates/2027-weekly-income-pace-tracker/", "pace-tracker-2027", 4], ["/templates/hourly-rate-calculator/", "hourly-rate", 4], ["/templates/freelance-rate-calculator/", "rate-calculator", 4], ["/templates/invoice-tracker-payment-log/", "invoice-tracker", 4], ["/templates/freelance-income-goal-planner/", "income-goal", 4], ["/templates/2027-income-tax-set-aside-planner/", "tax-planner-2027", 5], ["/templates/invoice-follow-up-kit/", "invoice-kit", 4], ["/templates/scope-creep-protection-pack/", "scope-pack", 5], ["/templates/proposal-generator-pack/", "proposal-pack", 5]];
   for (const [pth, key, nShots] of PPAGES) {
     for (const [w, h] of [[1280, 900], [375, 812]]) {
       const pp = await open(pth, w); await pp.setViewport({ width: w, height: h });
@@ -308,10 +308,10 @@ for (const [p, n] of [["/guides/late-invoice-email/", "guide1-late-invoice-email
   }
   // Cards on /templates/ link their name to the product page; the buy button still goes to Gumroad
   const pt = await open("/templates/", 1280);
-  const links = await pt.evaluate(() => ["get-paid-system", "pace-tracker-2027"].map((k) => { const c = document.querySelector('article[data-card="' + k + '"]'); return c.querySelector("a.stretch").getAttribute("href") + "|" + /gumroad/.test(c.querySelector("a.buy").href); }));
-  eq("R3 templates cards link to product pages", links.join(","), "/templates/get-paid-system/|true,/templates/2027-weekly-income-pace-tracker/|true");
+  const links = await pt.evaluate((keys) => keys.map((k) => { const c = document.querySelector('article[data-card="' + k + '"]'); return c.querySelector("a.stretch").getAttribute("href") + "|" + /gumroad/.test(c.querySelector("a.buy").href); }), PPAGES.map((x) => x[1]));
+  eq("R3 templates cards link to product pages", links.join(","), PPAGES.map((x) => x[0] + "|true").join(","));
   const chooses = await pt.evaluate(() => document.querySelectorAll("article.pcard .pcard-choose").length);
-  eq("R3 'Choose this if' lines on the 9 overlapping cards plus Get Paid System", chooses, 10);
+  eq("R3 'Choose this if' lines on the 9 overlapping cards plus Get Paid System and the scope and proposal kits", chooses, 12);
   const cmp = await pt.evaluate(() => { const s = document.getElementById("compare"); return s ? [...s.querySelectorAll(".cmp")].map((g) => g.querySelectorAll(".cmp-item").length).join(",") : ""; });
   eq("R3 comparison groups on /templates/ (rates, invoices, goals)", cmp, "2,4,3");
   // Clicking the card (not the button) opens the product page

@@ -23,6 +23,14 @@ Templates are examples, not legal or financial advice. Tax content: Not tax advi
 - [All templates](https://getpaidkitco.com/templates/): bundles, kits, single templates and 2027 planners.
 - [Get Paid System](https://getpaidkitco.com/templates/get-paid-system/): Three kits plus a money dashboard, client contract and 7-day setup plan: 45 Excel (.xlsx), Word (.docx) and PDF files for invoices, scope and proposals.
 - [2027 Weekly Income Pace Tracker](https://getpaidkitco.com/templates/2027-weekly-income-pace-tracker/): Set a 2027 income goal and check it every week: monthly targets, paid vs booked income, a 53-week pace tab and a forecast. One Excel (.xlsx) workbook.
+- [Hourly Rate Calculator](https://getpaidkitco.com/templates/hourly-rate-calculator/): Build an hourly rate like a salary: pay, benefits, time off, itemized business costs and profit, then day, retainer and package prices. One Excel (.xlsx) file.
+- [Freelance Rate Calculator](https://getpaidkitco.com/templates/freelance-rate-calculator/): Work out hourly, day and week rates from your take-home goal, expenses, tax set-aside % and billable time, and check the rate you charge now. One Excel file.
+- [Invoice Tracker & Payment Log](https://getpaidkitco.com/templates/invoice-tracker-payment-log/): Log invoices and payments, including partial ones, and see what is overdue, aging by client, average days to pay and invoiced vs collected. One Excel file.
+- [Freelance Income Goal Planner](https://getpaidkitco.com/templates/freelance-income-goal-planner/): Turn a yearly income goal into monthly targets, log what you earn, and see whether you are ahead or behind and how many projects you need. Any year.
+- [2027 Freelance Income & Tax Set-Aside Planner](https://getpaidkitco.com/templates/2027-income-tax-set-aside-planner/): Plan 2027 income by month, set money aside at your own %, track quarterly reminder dates, expenses, 1099 payers and mileage. Excel (.xlsx). Not tax advice.
+- [Invoice Follow-Up Kit](https://getpaidkitco.com/templates/invoice-follow-up-kit/): An invoice tracker that tells you which follow-up email to send next, plus 12 email templates, a phone script and payment-terms wording in Word and PDF.
+- [Scope-Creep Protection Pack](https://getpaidkitco.com/templates/scope-creep-protection-pack/): A scope-change log, a one-page mini-agreement, a change order and reply scripts with 15 contract snippets, so extra work gets priced or turned down.
+- [Proposal Generator Pack](https://getpaidkitco.com/templates/proposal-generator-pack/): A pricing calculator that builds Good, Better and Best packages, a 3-option proposal template and a pricing and follow-up playbook. Excel, Word and PDF.
 
 ## About
 - [About Get Paid Kit](https://getpaidkitco.com/about/): who we are, how the tools work, disclaimers.

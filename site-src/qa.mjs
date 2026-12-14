@@ -522,8 +522,12 @@ for (const f of ["tools/late-invoice-email-generator/index.html", "tools/freelan
 
 // 7. Round 3 checks (2026-12-14): on-site product pages, "Choose this if" lines and the comparison section
 {
-  const R3 = { "get-paid-system": "templates/get-paid-system/index.html", "pace-tracker-2027": "templates/2027-weekly-income-pace-tracker/index.html" };
+  const R3 = Object.fromEntries([["get-paid-system", "get-paid-system"], ["pace-tracker-2027", "2027-weekly-income-pace-tracker"], ["hourly-rate", "hourly-rate-calculator"], ["rate-calculator", "freelance-rate-calculator"], ["invoice-tracker", "invoice-tracker-payment-log"], ["income-goal", "freelance-income-goal-planner"], ["tax-planner-2027", "2027-income-tax-set-aside-planner"], ["invoice-kit", "invoice-follow-up-kit"], ["scope-pack", "scope-creep-protection-pack"], ["proposal-pack", "proposal-generator-pack"]].map(([k, s]) => [k, "templates/" + s + "/index.html"]));
+  // every folder under templates/ with an index.html is a product page and must be covered here
+  for (const d of fs.readdirSync(ROOT + "templates", { withFileTypes: true })) if (d.isDirectory() && fs.existsSync(ROOT + "templates/" + d.name + "/index.html") && !Object.values(R3).includes("templates/" + d.name + "/index.html")) fail("templates/" + d.name + "/index.html", "product page not covered by round 3 checks");
+  if (Object.keys(R3).length !== 10) fail("qa.mjs", "expected 10 product pages, found " + Object.keys(R3).length);
   const OVERLAP = ["hourly-rate", "rate-calculator", "invoice-template", "invoice-tracker", "invoice-kit", "time-tracker", "income-goal", "pace-tracker-2027", "tax-planner-2027"];
+  const CHOOSE_ALSO = ["scope-pack", "proposal-pack", "get-paid-system"];
   const rd = (f) => (fs.existsSync(ROOT + f) ? fs.readFileSync(ROOT + f, "utf8") : "");
   const tpl = rd("templates/index.html"), home = rd("index.html"), smap = rd("sitemap.xml");
   let shots = 0;
@@ -568,7 +572,7 @@ for (const f of ["tools/late-invoice-email-generator/index.html", "tools/freelan
   }
   if (!home.includes('href="/templates/get-paid-system/"')) fail("index.html", "home hero does not link to the Get Paid System page");
   // "Choose this if" on every overlapping card, and the comparison section on /templates/
-  for (const k of OVERLAP) {
+  for (const k of [...OVERLAP, ...CHOOSE_ALSO]) {
     const card = (new RegExp('<article class="pcard[^"]*" data-card="' + k + '"[^>]*>([\\s\\S]*?)</article>').exec(tpl) || [, ""])[1];
     if (!card.includes('<p class="pcard-choose"><strong>Choose this if</strong>')) fail("templates/index.html", "card " + k + " has no \"Choose this if\" line");
   }

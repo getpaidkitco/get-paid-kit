@@ -87,7 +87,15 @@ const SHORT = {
   "pace-tracker-2027": "Sets monthly targets and shows week by week whether you are ahead or behind."
 };
 // Round 3: on-site product pages (clean URLs under /templates/). The card's name link goes to the page; its buy button still goes to Gumroad.
-export const PRODUCT_PAGE = { "get-paid-system": "/templates/get-paid-system/", "pace-tracker-2027": "/templates/2027-weekly-income-pace-tracker/" };
+export const PRODUCT_PAGE = { "get-paid-system": "/templates/get-paid-system/", "pace-tracker-2027": "/templates/2027-weekly-income-pace-tracker/",
+  "hourly-rate": "/templates/hourly-rate-calculator/",
+  "rate-calculator": "/templates/freelance-rate-calculator/",
+  "invoice-tracker": "/templates/invoice-tracker-payment-log/",
+  "income-goal": "/templates/freelance-income-goal-planner/",
+  "tax-planner-2027": "/templates/2027-income-tax-set-aside-planner/",
+  "invoice-kit": "/templates/invoice-follow-up-kit/",
+  "scope-pack": "/templates/scope-creep-protection-pack/",
+  "proposal-pack": "/templates/proposal-generator-pack/" };
 // "Which one do I need?" for products that overlap. Every line is based on what the files do (READMEs and workbook tabs checked 2026-12-14).
 export const CHOOSE = {
   "hourly-rate": "you want your rate built up like a salary: pay, benefits, time off and an itemized cost of business, with side-by-side scenarios.",
@@ -99,6 +107,8 @@ export const CHOOSE = {
   "income-goal": "you want a simple income goal with monthly targets for any year you choose.",
   "pace-tracker-2027": "you want to track 2027 week by week and count booked work as well as money already paid.",
   "tax-planner-2027": "you want your 2027 income goal, tax set-aside, expenses, 1099 payers and mileage in one workbook.",
+  "scope-pack": "clients keep asking for extras and you want a change log, a one-page agreement, a change order and the words to bill it or say no.",
+  "proposal-pack": "you send proposals and want three priced packages, a ready-to-edit proposal and follow-up emails.",
   "get-paid-system": "you want invoices, scope changes and proposals handled with one set of files, plus a contract and a 7-day plan to set it all up."
 };
 export const COMPARE = [
