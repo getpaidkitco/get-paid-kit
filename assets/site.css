@@ -87,3 +87,62 @@ footer.site nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:12px}
 
 /* h2 inside a tool result keeps the old h3 look (F11: no H1 to H3 jump) */
 .tool h2{font-size:1.1rem;margin:24px 0 8px}
+
+/* Home redesign: shop layout, product cards, hero, seasonal banner */
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap.wide{max-width:1160px}
+header.site .wrap,footer.site .wrap{max-width:1160px}
+.seasonal{background:var(--mint-bg);border-bottom:1px solid var(--mint);font-size:.95rem}
+.seasonal .wrap{padding-top:10px;padding-bottom:10px}
+.seasonal p{margin:0}
+.seasonal strong{color:var(--ink)}
+.hero{display:grid;grid-template-columns:1fr;gap:24px;align-items:center;padding:28px 0 12px}
+@media(min-width:900px){.hero{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:40px;padding:40px 0 20px}}
+.eyebrow{font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin-bottom:6px}
+.hero h1{font-size:2.3rem;margin-bottom:10px}
+@media(min-width:900px){.hero h1{font-size:2.8rem}}
+.hero .subhead{font-size:1.15rem;color:#374151;margin-bottom:18px}
+.hero-feature{background:#fff;border:1px solid var(--line);border-top:6px solid var(--green);border-radius:12px;padding:20px}
+.hero-name{font-size:1.5rem;margin:0 0 10px}
+.hero-price{color:var(--green);font-weight:800;margin-left:6px}
+.hero-sub{font-size:1rem;margin:14px 0 6px}
+.gets{margin-bottom:8px}
+.value-table{margin:4px 0 6px;font-size:.95rem}
+.value-table th{font-weight:500}
+.value-table td{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.value-total th,.value-total td{font-weight:700;border-top:2px solid var(--ink)}
+.value-bundle th,.value-bundle td{font-weight:800;background:var(--mint-bg)}
+.hero-media img{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 10px 30px rgba(17,24,39,.18)}
+.hero-more{margin:12px 0 0}
+a.buy{display:inline-block;background:var(--green);color:#fff;font-weight:700;text-decoration:none;border-radius:8px;padding:12px 18px;min-height:44px;text-align:center;border:2px solid var(--green)}
+a.buy:hover{background:#166534;border-color:#166534;color:#fff}
+a.buy.big-buy{font-size:1.1rem;padding:14px 22px;margin-top:8px}
+.shop{margin-top:28px}
+.pgroup h2{margin-top:32px}
+.pgrid{display:grid;grid-template-columns:1fr;gap:18px}
+@media(min-width:640px){.pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1000px){.pgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pcard{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;padding-bottom:16px}
+.pcard.featured{border:2px solid var(--green)}
+.pcard-img{display:block;background:#0b1220}
+.pcard-img img{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:cover}
+.pcard .badge{align-self:flex-start;margin:12px 16px 0;background:var(--green);color:#fff;font-size:.72rem;font-weight:700;letter-spacing:.06em;padding:3px 8px;border-radius:4px}
+.pcard-name{font-size:1.12rem;margin:12px 16px 4px}
+.pcard-name a{color:var(--ink);text-decoration:none}
+.pcard-name a:hover{color:var(--green);text-decoration:underline}
+.pcard-desc{margin:0 16px 8px;color:#374151;font-size:.95rem}
+.pcard-price{margin:auto 16px 10px;font-size:1.35rem;font-weight:800;color:var(--ink)}
+.pcard .buy{margin:0 16px}
+.risk{margin:8px 16px 0;font-size:.82rem;color:var(--muted)}
+.risk.support{margin-top:2px}
+.hero-feature .risk{margin-left:0;margin-right:0}
+.pcard.inline-card{display:grid;grid-template-columns:1fr;margin:22px 0;padding-bottom:14px}
+@media(min-width:640px){.pcard.inline-card{grid-template-columns:200px minmax(0,1fr);align-items:center}}
+.pcard.inline-card .pcard-price{margin-top:0;font-size:1.2rem}
+.home .signup{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px;margin:32px 0 0}
+.home .signup h2,.home .faq-sec h2,.home .about-sec h2{margin-top:0}
+.home .tool-list{padding-left:20px}
+.home .fine{color:var(--muted);font-size:.85rem;margin:10px 0 0}
+.home .faq-sec,.home .about-sec{margin-top:36px}
+.home .etsy{margin-top:24px}
+a.nowrap{white-space:nowrap}
