@@ -1,29 +1,38 @@
 # Served at the root of the custom domain getpaidkitco.com.
 User-agent: *
 Allow: /
+Disallow: /visits
 
 User-agent: GPTBot
 Allow: /
+Disallow: /visits
 
 User-agent: OAI-SearchBot
 Allow: /
+Disallow: /visits
 
 User-agent: ChatGPT-User
 Allow: /
+Disallow: /visits
 
 User-agent: PerplexityBot
 Allow: /
+Disallow: /visits
 
 User-agent: Google-Extended
 Allow: /
+Disallow: /visits
 
 User-agent: ClaudeBot
 Allow: /
+Disallow: /visits
 
 User-agent: Applebot-Extended
 Allow: /
+Disallow: /visits
 
 User-agent: Bingbot
 Allow: /
+Disallow: /visits
 
 Sitemap: https://getpaidkitco.com/sitemap.xml
