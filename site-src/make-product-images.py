@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # Builds the product card images (WebP, 400w and 800w) from the Etsy listing hero images in /workspace/digital-products.
 # Run from the repo root: python3 site-src/make-product-images.py
+# Round 2 (2026-12-14): keys listed in SITE_COVERS use the dark covers from site-src/make-site-covers.py instead of the listing hero.
 from PIL import Image
 import os
 SRC = "/workspace/digital-products/"
@@ -27,6 +28,9 @@ MAP = {
   "pricing-proposals-bundle": "v5-expansion/pricing-proposals-bundle/etsy/01-hero.png",
   "client-project-bundle": "v5-expansion/client-project-bundle/etsy/01-hero.png",
 }
+SITE_COVERS = ["hourly-rate", "invoice-template", "invoice-tracker", "timesheet", "gantt", "bookkeeping", "tax-planner-2027", "pace-tracker-2027",
+  "invoicing-time-bundle", "pricing-proposals-bundle", "client-project-bundle", "invoice-kit", "scope-pack", "proposal-pack", "get-paid-system"]
+for k in SITE_COVERS: MAP[k] = "site-covers-2026-12-14/" + k + ".png"
 os.makedirs("assets/img/products", exist_ok=True)
 tot = 0
 for k, rel in MAP.items():

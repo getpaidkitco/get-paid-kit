@@ -66,9 +66,9 @@ function escName(n) { return String(n).replace(/&/g, "&amp;"); }
     if (!hdr) fail(f, "missing the site header");
     else for (const need of ['class="brand"', 'href="' + BASE + '/tools/"', 'href="' + BASE + '/guides/"']) if (!hdr[0].includes(need)) fail(f, "site header is missing " + need);
     for (const re of [/line-through/i, /<\/?(s|del|strike)[\s>]/i, /class="(was|old-price|compare-at)"/i]) if (re.test(t)) fail(f, "crossed-out or reference price pattern: " + re);
-    for (const m of t.matchAll(/<article class="pcard[^"]*" data-card="([^"]+)">([\s\S]*?)<\/article>/g)) {
+    for (const m of t.matchAll(/<article class="pcard([^"]*)" data-card="([^"]+)"[^>]*>([\s\S]*?)<\/article>/g)) {
       cards++;
-      const key = m[1], c = m[2], p = DATA.products[key];
+      const cls = m[1], key = m[2], c = m[3], p = DATA.products[key];
       if (!p) { fail(f, "product card for unknown product " + key); continue; }
       const img = /<img\b[^>]*>/.exec(c);
       if (!img) { fail(f, "product card " + key + " has no image"); continue; }
@@ -80,23 +80,43 @@ function escName(n) { return String(n).replace(/&/g, "&amp;"); }
       if (!c.includes('class="pcard-name"') || !c.includes(escName(p.name))) fail(f, "product card " + key + " does not show the product name");
       const pr = /<span data-price="([^"]+)">\$(\d+)<\/span>/.exec(c);
       if (!pr || pr[1] !== key || pr[2] !== String(p.price)) fail(f, "product card " + key + " price missing or not the products.json price");
-      if (!/<a class="buy" /.test(c)) fail(f, "product card " + key + " has no Buy button");
-      if (!c.includes("Excel (.xlsx), instant download, one-time price, no subscription")) fail(f, "product card " + key + " lacks the format/instant download line");
+      // Round 2: bundles get the solid button, singles the outline button; the button's accessible label names the product.
+      const bundle = /\bis-bundle\b/.test(cls);
+      const btn = /<a class="buy( outline)?" [^>]*>/.exec(c);
+      if (!btn) fail(f, "product card " + key + " has no Buy button");
+      else {
+        if (bundle === !!btn[1]) fail(f, "product card " + key + ": " + (bundle ? "bundle needs the solid button" : "single product needs the outline button"));
+        if (!/aria-label="[^"]*/.test(btn[0]) || !btn[0].includes(escName(p.name).replace(/"/g, "&quot;"))) fail(f, "product card " + key + ": button label does not name the product");
+      }
+      if (/instant download, one-time price/i.test(c) || /mailto:/i.test(c)) fail(f, "product card " + key + " repeats the per-card fine print or mailto link (round 2 removed them)");
+      if (!/<a class="stretch" /.test(c)) fail(f, "product card " + key + " is not clickable as a whole (no stretched link)");
     }
   }
   info.push("redesign checks: " + allHtml.length + " HTML pages, " + cards + " product cards");
   const homeHtml = fs.readFileSync(ROOT + "index.html", "utf8");
-  for (const k of Object.keys(DATA.products)) if (!homeHtml.includes('data-card="' + k + '"')) fail("index.html", "home page has no product card for " + k);
-  const vb = /<div class="value" data-value-bundle="([^"]+)">([\s\S]*?)<\/table>/.exec(homeHtml);
-  if (!vb) fail("index.html", "hero value breakdown missing");
-  else {
-    let sum = 0;
-    const parts = [...vb[2].matchAll(/data-value-part="([^"]+)"/g)].map((m) => m[1]);
-    if (parts.length < 2) fail("index.html", "hero value breakdown lists fewer than 2 components");
-    for (const k of parts) { if (!DATA.products[k]) fail("index.html", "value breakdown component unknown: " + k); else sum += DATA.products[k].price; }
-    const shown = /data-value-sum="(\d+)">\$(\d+)</.exec(vb[2]);
-    if (!shown || Number(shown[1]) !== sum || Number(shown[2]) !== sum) fail("index.html", "hero value breakdown total " + (shown ? shown[2] : "missing") + " does not equal the sum of component prices " + sum);
+  // Round 2: the full catalog is on /templates/ (every product exactly once); home shows each product at most once and never repeats the hero product.
+  const tplHtml = fs.existsSync(ROOT + "templates/index.html") ? fs.readFileSync(ROOT + "templates/index.html", "utf8") : "";
+  if (!tplHtml) fail("templates/index.html", "missing");
+  for (const k of Object.keys(DATA.products)) {
+    const nT = tplHtml.split('data-card="' + k + '"').length - 1, nH = homeHtml.split('data-card="' + k + '"').length - 1;
+    if (nT !== 1) fail("templates/index.html", "product " + k + " appears " + nT + " times (need exactly 1)");
+    if (nH > 1) fail("index.html", "product " + k + " appears " + nH + " times on home");
   }
+  if (homeHtml.includes('data-card="get-paid-system"')) fail("index.html", "Get Paid System is repeated as a card below the hero");
+  const homeCards = (homeHtml.match(/<article class="pcard/g) || []).length;
+  if (homeCards < 3 || homeCards > 6) fail("index.html", homeCards + " featured product cards on home (need 3 to 6)");
+  for (const id of ["bundles", "kits", "templates", "y2027"]) if (!tplHtml.includes('id="' + id + '"') || !tplHtml.includes('href="#' + id + '"')) fail("templates/index.html", "missing category section or jump link #" + id);
+  // Hero value line: one plain sentence, sum taken from products.json
+  const vl = /<p class="value-line" data-value-bundle="([^"]+)" data-value-parts="([^"]+)" data-value-sum="(\d+)">([\s\S]*?)<\/p>/.exec(homeHtml);
+  if (!vl) fail("index.html", "hero value line missing");
+  else {
+    const parts = vl[2].split(" "); let sum = 0;
+    for (const k of parts) { if (!DATA.products[k]) fail("index.html", "value line component unknown: " + k); else sum += DATA.products[k].price; }
+    if (Number(vl[3]) !== sum || !vl[4].includes("$" + sum + " ")) fail("index.html", "hero value line total does not equal the sum of component prices " + sum);
+    if (!vl[4].includes('data-price="' + vl[1] + '"')) fail("index.html", "hero value line does not show the bundle price");
+  }
+  if (/<table[^>]*value-table/.test(homeHtml)) fail("index.html", "old value table is back");
+  if ((homeHtml.match(/Secure checkout on Gumroad/g) || []).length !== 1) fail("index.html", "\"Secure checkout on Gumroad\" should appear exactly once");
   const hero = /<section class="hero"[\s\S]*?<div class="hero-media">[\s\S]*?<\/section>/.exec(homeHtml);
   if (!hero || !/<img\b[^>]*get-paid-system-/.test(hero[0])) fail("index.html", "hero has no Get Paid System image");
   if (/id="planning-2027"/.test(homeHtml)) fail("index.html", "old 2027 planning strip is still on the home page");
@@ -200,7 +220,7 @@ for (const f of pages) {
       if (n["@type"] === "ItemList") {
         const seen = new Set();
         for (const x of n.itemListElement || []) {
-          if (!x.item) { if (x.offers || !x.name || !/^https:\/\/www\.etsy\.com\/listing\/\d+$/.test(x.url || "")) fail(f, "plain ItemList entries need a name and an Etsy listing URL only"); continue; }
+          if (!x.item) { if (x.offers || !x.name || !/^https:\/\/getpaidkitco\.gumroad\.com\/l\/[a-z0-9-]+$/.test(x.url || "")) fail(f, "plain ItemList entries need a name and a Gumroad product URL only"); continue; }
           // Product entries (home page): every Product needs a valid Offer and the required descriptive fields, all matching products.json and the visible cards.
           const it = x.item, label = "ItemList Product " + (it.name || "?");
           if (it["@type"] !== "Product") { fail(f, label + ": ListItem.item is not a Product"); continue; }
@@ -221,7 +241,10 @@ for (const f of pages) {
           if (!/^https:\/\/schema\.org\/NewCondition$/.test(o.itemCondition || "")) fail(f, label + ": offer itemCondition is not NewCondition");
           if (o.url !== "https://getpaidkitco.gumroad.com/l/" + pr.gumroad) fail(f, label + ": offer url is not the product's Gumroad buy URL");
           if (o.priceSpecification || o.priceValidUntil === "") fail(f, label + ": unexpected price specification");
-          const anchor = /^https:\/\/getpaidkitco\.com\/#(.+)$/.exec(it.url || "");
+          const pre = ORIGIN + urlPath + "#"; const anchor = (it.url || "").startsWith(pre) ? [null, it.url.slice(pre.length)] : null;
+          // Our 30-day guarantee: Gumroad offers only
+          const rp = o.hasMerchantReturnPolicy;
+          if (!rp || rp["@type"] !== "MerchantReturnPolicy" || rp.merchantReturnDays !== 30 || rp.applicableCountry !== "US" || rp.returnPolicyCategory !== "https://schema.org/MerchantReturnFiniteReturnWindow" || rp.refundType !== "https://schema.org/FullRefund" || rp.returnFees !== "https://schema.org/FreeReturn") fail(f, label + ": missing or wrong MerchantReturnPolicy");
           if (!anchor || !html.includes('id="' + anchor[1] + '"')) fail(f, label + ": url does not point at a visible anchor on the page");
           productSchemaCount++;
         }
@@ -242,8 +265,10 @@ for (const f of pages) {
   }
   if ((section === "guide" && f !== "guides/index.html") || (section === "tool" && f !== "tools/index.html")) {
     const allImgs = [...html.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
-    const imgs = allImgs.filter((t) => !/\ssrc="\/assets\/img\/products\//.test(t));
-    if (imgs.length !== 1) fail(f, "expected exactly one worked-example <img>, found " + imgs.length);
+    const imgs = allImgs.filter((t) => !/\ssrc="\/assets\/img\/(products|brand)\//.test(t));
+    // The tax set-aside calculator dropped its static example image (it repeated the live result and showed as a blank panel before loading).
+    const wantImgs = f === "tools/freelance-tax-set-aside-calculator/index.html" ? 0 : 1;
+    if (imgs.length !== wantImgs) fail(f, "expected " + wantImgs + " worked-example <img>, found " + imgs.length);
     for (const t of allImgs.filter((t) => /\ssrc="\/assets\/img\/products\//.test(t))) { const src = (/\ssrc="([^"]+)"/.exec(t) || [])[1] || ""; if (!exists(src.slice(1))) fail(f, "product card image missing: " + src); if (!/\salt="[^"]{30,}"/.test(t)) fail(f, "product card image alt missing or too short"); if (!/\swidth="\d+"/.test(t) || !/\sheight="\d+"/.test(t)) fail(f, "product card image without width and height"); if (!/loading="lazy"/.test(t)) fail(f, "product card image not lazy-loaded"); }
     for (const tag of imgs) {
       const src = (/\ssrc="([^"]+)"/.exec(tag) || [])[1] || "", alt = (/\salt="([^"]*)"/.exec(tag) || [])[1] || "";
@@ -333,7 +358,8 @@ for (const [f, re] of [["sitemap.xml", /<loc>([^<]+)<\/loc>/g], ["llms.txt", /\]
   if (!fs.existsSync(ROOT + KEY + ".txt") || fs.readFileSync(ROOT + KEY + ".txt", "utf8") !== KEY) fail(KEY + ".txt", "IndexNow key file missing, or its content differs from the key (no extra newline allowed)");
   if (fs.existsSync(ROOT + "index.html")) {
     const home = fs.readFileSync(ROOT + "index.html", "utf8");
-    if (!home.includes("<title>Excel Templates for Freelancers | Get Paid Kit</title>")) fail("index.html", "home title is not the new title");
+    if (!home.includes("<title>Freelance Invoice &amp; Tax Templates (Excel) | Get Paid Kit</title>")) fail("index.html", "home title is not the round 2 title");
+    if (!home.includes('<meta property="og:image" content="' + ORIGIN + '/assets/img/og-home-get-paid-system.png">') || !/<meta property="og:image:alt" content="[^"]{20,}">/.test(home)) fail("index.html", "home og:image is not the Get Paid System image, or og:image:alt is missing");
     if (!home.includes('<meta property="og:title" content="Get Paid Kit: Excel Templates for Freelancers">')) fail("index.html", "home og:title is not the new title");
     const ld = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(home)[1])["@graph"];
     for (const t of ["Organization", "WebSite"]) { const n = ld.find((x) => x["@type"] === t); if (!n || n.alternateName !== "GetPaidKitCo") fail("index.html", t + " node lacks alternateName GetPaidKitCo"); }
@@ -425,6 +451,54 @@ for (const f of ["tools/late-invoice-email-generator/index.html", "tools/freelan
     if (!org || org.email !== CONTACT) fail(f, "Organization schema email is not " + CONTACT);
   }
   if (!fs.readFileSync(ROOT + "llms.txt", "utf8").includes(CONTACT)) fail("llms.txt", "contact email missing");
+}
+
+// 6. Round 2 checks (2026-12-14): one store per product, shared header/footer, theme, fonts, refund wording, robots
+{
+  const all = [];
+  const walk = (d) => { for (const e of fs.readdirSync(ROOT + d, { withFileTypes: true })) { const rel = d + e.name; if (e.isDirectory()) { if (![".git", "pins", "site-src", "node_modules"].includes(e.name)) walk(rel + "/"); } else if (e.name.endsWith(".html")) all.push(rel); } };
+  walk("");
+  const REFUND = "30-day refund, no questions asked";
+  for (const f of all) {
+    const t = fs.readFileSync(ROOT + f, "utf8");
+    if (/Also on <a[^>]*gumroad/i.test(t)) fail(f, "\"Also on Gumroad\" link (one store per product)");
+    if (/etsy\.com\/listing\//.test(t)) fail(f, "links to an Etsy product listing (product links go to Gumroad; Etsy is only the footer shop link)");
+    for (const m of t.matchAll(/<a [^>]*href="https:\/\/www\.etsy\.com\/shop\/[^"]*"[^>]*>([\s\S]*?)<\/a>/g)) if (/refund|money-back|guarantee/i.test(m[1])) fail(f, "refund claim on an Etsy link");
+    const hdr = (/<header class="site">[\s\S]*?<\/header>/.exec(t) || [""])[0];
+    for (const need of ['class="brand-mark"', 'class="theme-toggle"', ">Templates</a>", ">Free tools</a>", ">Blog</a>", ">Free emails</a>", ">About</a>"]) if (!hdr.includes(need)) fail(f, "header is missing " + need);
+    if (/Shop on Etsy/.test(hdr)) fail(f, "header still links to Etsy");
+    const headEl = (/<head>[\s\S]*?<\/head>/.exec(t) || [""])[0];
+    const ti = headEl.indexOf('localStorage.getItem("gpk-theme")'), ci = headEl.indexOf("/assets/site.css");
+    if (ti < 0 || ci < 0 || ti > ci) fail(f, "theme init script missing or after the stylesheet (flash on load)");
+    if (!headEl.includes('href="/assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin')) fail(f, "Inter font preload missing");
+    const ft = (/<footer class="site">[\s\S]*?<\/footer>/.exec(t) || [""])[0];
+    if ((ft.match(/class="fcol"/g) || []).length !== 3) fail(f, "footer needs 3 columns");
+    if (!strip(ft).includes("not legal or financial advice. Not tax advice. For organizing only; confirm amounts and dates with a tax professional or the IRS.")) fail(f, "footer lacks the merged disclaimer");
+    if (!/>Also on Etsy<\/a>/.test(ft)) fail(f, "footer lacks \"Also on Etsy\"");
+    for (const m of t.matchAll(/<img\b[^>]*>/g)) { const alt = /\salt="([^"]*)"/.exec(m[0]); if (!alt) fail(f, "image without alt: " + m[0].slice(0, 80)); else if (!alt[1] && !/brand-mark/.test(m[0])) fail(f, "image with empty alt (only the logo next to the brand name may be empty): " + m[0].slice(0, 80)); }
+    if (/\u2122|&trade;/.test(t)) fail(f, "trademark symbol");
+    if (/We do not claim any legal review/.test(t)) fail(f, "old legal-review wording (moved to the contract as a neutral note)");
+    if (/strikethrough|<s>|line-through/i.test(t)) fail(f, "crossed-out price pattern");
+  }
+  const home = fs.readFileSync(ROOT + "index.html", "utf8");
+  const heroBlock = (/<section class="hero"[\s\S]*?<\/section>/.exec(home) || [""])[0];
+  if (!heroBlock.includes(REFUND)) fail("index.html", "refund line missing next to the hero button");
+  const trust = (/<section class="trust"[\s\S]*?<\/section>/.exec(home) || [""])[0];
+  if (!trust.includes(REFUND) || !trust.includes("hello@getpaidkitco.com")) fail("index.html", "trust strip lacks the refund line and contact email");
+  if ((home.match(/<section class="trust"/g) || []).length !== 1) fail("index.html", "trust strip should appear once");
+  if (!strip(home).includes("Email hello@getpaidkitco.com within 30 days of purchase for a full refund, no questions asked.")) fail("index.html", "refund FAQ answer missing");
+  const seasonal = (/<aside class="seasonal"[\s\S]*?<\/aside>/.exec(home) || [""])[0];
+  if ((seasonal.match(/<a /g) || []).length !== 1) fail("index.html", "Planning 2027 bar should have exactly one link");
+  if (!/Contract \+ Statement of Work[\s\S]{0,200}Template, not legal advice; have a lawyer review for your situation\./.test(home)) fail("index.html", "contract lacks the neutral legal note");
+  const order = ["class=\"hero\"", "id=\"start-here\"", "class=\"trust\"", "id=\"free-emails\"", "id=\"free-tools\"", "href=\"/templates/\">Browse all templates", "id=\"faq\""].map((x) => home.indexOf(x));
+  if (order.some((x) => x < 0) || order.some((x, i) => i && x < order[i - 1])) fail("index.html", "home sections are missing or out of order: " + order.join(","));
+  const css = fs.readFileSync(ROOT + "assets/site.css", "utf8");
+  if (!/@font-face\s*\{[^}]*font-family:"Inter"[^}]*inter-latin-var\.woff2/.test(css) || !fs.existsSync(ROOT + "assets/fonts/inter-latin-var.woff2")) fail("assets/site.css", "Inter is not self-hosted");
+  for (const m of css.matchAll(/font-size:\s*([\d.]+)(px|rem)/g)) { const px = m[2] === "rem" ? Number(m[1]) * 16 : Number(m[1]); if (px < 14) fail("assets/site.css", "font-size under 14px: " + m[0]); }
+  const robots = fs.readFileSync(ROOT + "robots.txt", "utf8");
+  const groups = robots.split(/\n(?=User-agent:)/).filter((g) => /User-agent:/.test(g));
+  if (!groups.length || groups.some((g) => !/^Disallow: \/visits$/m.test(g))) fail("robots.txt", "every group must Disallow /visits");
+  info.push("round 2 checks: " + all.length + " HTML pages");
 }
 
 // 5. Tool acceptance tests

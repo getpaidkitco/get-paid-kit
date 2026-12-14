@@ -1,14 +1,17 @@
 <!--meta
 {
-  "order": 40, "path": "/404.html", "section": null, "kind": "page", "noindex": true, "noBreadcrumb": true,
+  "order": 40, "path": "/404.html", "section": null, "kind": "page notfound", "noindex": true, "noBreadcrumb": true,
   "title": "Page not found | Get Paid Kit",
-  "desc": "This page does not exist. Try the free freelance tools or the guides.",
+  "desc": "This page does not exist. Browse the templates, try the free freelance tools or read the guides.",
   "h1": "Page not found"
 }
 -->
-<p>That page does not exist or has moved. Try one of these:</p>
+<div class="nf">
+{{mark}}
+<p class="lede">That page does not exist or has moved.</p>
+<p class="btnrow"><a class="btn" href="/templates/">Browse templates</a> <a class="btn secondary" href="/tools/">Free tools</a></p>
 <ul>
-<li>{{link:/tools/|Free freelance tools}}</li>
 <li>{{link:/guides/|Guides with worked examples}}</li>
 <li>{{link:/|Get Paid Kit home}}</li>
 </ul>
+</div>
