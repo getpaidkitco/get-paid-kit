@@ -18,15 +18,16 @@
 <p class="meta">Runs in your browser. Nothing is sent or saved. No sign-up.</p>
 <div class="card tool">
 <form id="le-form" novalidate>
+<p class="note"><strong>Example values.</strong> Replace them with yours; the email updates as you type.</p>
 <div class="grid two">
-  <div><label for="le-you">Your name or business</label><input type="text" id="le-you" autocomplete="off" required></div>
-  <div><label for="le-client">Client name <span class="help">Used in the greeting. A first name works too.</span></label><input type="text" id="le-client" autocomplete="off" required></div>
-  <div><label for="le-inv">Invoice number</label><input type="text" id="le-inv" autocomplete="off" required></div>
-  <div><label for="le-amount">Amount</label><div class="inline"><select id="le-cur" aria-label="Currency" style="flex:0 0 84px"><option value="USD">$</option><option value="EUR">&euro;</option><option value="GBP">&pound;</option></select><input type="number" id="le-amount" min="0.01" step="0.01" inputmode="decimal" required></div></div>
+  <div><label for="le-you">Your name or business</label><input type="text" id="le-you" value="Sam Rivera Design" autocomplete="off" required></div>
+  <div><label for="le-client">Client name <span class="help">Used in the greeting. A first name works too.</span></label><input type="text" id="le-client" value="Dana" autocomplete="off" required></div>
+  <div><label for="le-inv">Invoice number</label><input type="text" id="le-inv" value="1042" autocomplete="off" required></div>
+  <div><label for="le-amount">Amount</label><div class="inline"><select id="le-cur" aria-label="Currency" style="flex:0 0 84px"><option value="USD">$</option><option value="EUR">&euro;</option><option value="GBP">&pound;</option></select><input type="number" id="le-amount" value="1850" min="0.01" step="0.01" inputmode="decimal" required></div></div>
   <div><label for="le-due">Due date</label><input type="date" id="le-due" required></div>
   <div><label for="le-today">Today's date <span class="help">Change it to plan ahead.</span></label><input type="date" id="le-today" required></div>
 </div>
-<div style="margin-top:14px"><label for="le-link">Payment link or instructions <span class="help">Optional</span></label><input type="text" id="le-link" autocomplete="off"></div>
+<div style="margin-top:14px"><label for="le-link">Payment link or instructions <span class="help">Optional</span></label><input type="text" id="le-link" value="https://pay.example/1042" autocomplete="off"></div>
 <div class="grid two" style="margin-top:14px">
   <div><label for="le-stage">Stage</label><select id="le-stage"><option value="auto">Auto (from the dates)</option><option value="headsup">Heads-up</option><option value="due">Due today</option><option value="overdue1">First overdue</option><option value="overdue2">Second follow-up</option></select></div>
   <div style="align-self:end"><label class="check"><input type="checkbox" id="le-fee"> Add a late fee line</label></div>
@@ -55,13 +56,8 @@
   <p class="disclaimer">Email templates are examples, not legal or financial advice. Check your agreement before mentioning fees or next steps.</p>
 </div>
 </div>
-{{card:invoice-kit|after-results}}
-<div class="cta">
-<p class="main">The {{pl:invoice-kit|Invoice Follow-Up Kit}} has the full follow-up sequence, a phone script and an Invoice Payment Tracker in Excel (.xlsx): {{price:invoice-kit}} on Etsy.{{gum:invoice-kit}}</p>
-<p>Track what's overdue: {{pl:invoice-tracker}}{{gum:invoice-tracker}}, {{price:invoice-tracker}}.</p>
-<p>{{lead:Free: 3 Emails to Rescue a Late Invoice}}</p>
-<p>Read next: {{link:/guides/late-invoice-email/|late invoice email examples, worked step by step}}</p>
-</div>
+{{related:invoice-kit|after-results}}
+<p class="read-next">Read next: {{link:/guides/late-invoice-email/|late invoice email examples, worked step by step}}</p>
 <figure class="shot"><img src="{{url:/assets/img/late-invoice-email-generator.png}}" width="1200" height="630" loading="lazy" alt="Late invoice email generator example: invoice 1042 for $1,850 due Friday, February 5, 2027 is 3 days overdue on Monday, February 8, so the first overdue email is next; the send schedule is February 2, 5, 8 and 19"></figure>
 <h2>Why a reminder schedule works</h2>
 <p>A late payment is not always a refusal. An invoice gets buried, an approver is away, or a payment run is missed. A short, dated sequence of polite reminders keeps your invoice in front of the right person without you deciding, each time, whether it is too soon to ask.</p>

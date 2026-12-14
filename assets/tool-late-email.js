@@ -129,5 +129,8 @@
     cp("le-copy-body", function () { return $("le-body").value; });
     cp("le-copy-all", function () { return "Subject: " + $("le-subject").value + "\n\n" + $("le-body").value; });
     $("le-mailto").addEventListener("click", function () { G.countOnce("tool-late-email-mailto"); });
+    // Worked example on load (fictional values from the page): due 3 days before today, so the first overdue email shows.
+    if (!$("le-due").value) $("le-due").value = D.iso(D.addDays(D.parse($("le-today").value), -3));
+    run();
   });
 })(typeof window !== "undefined" ? window : globalThis);

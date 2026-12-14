@@ -10,9 +10,9 @@ export const CONFIG = {
   BASE_PATH: "",
   // GoatCounter site code from Ops. Empty = no analytics script is added (click attributes stay in place).
   GOATCOUNTER_CODE: "getpaidkit",
-  CONTENT_DATE: "2026-12-13",
+  CONTENT_DATE: "2026-12-14",
   CONTACT_EMAIL: "hello@getpaidkitco.com",
-  HOME_MODIFIED: "2026-12-13" // sitemap lastmod for the home page; update only when the home content changes
+  HOME_MODIFIED: "2026-12-14" // sitemap lastmod for the home page; update only when the home content changes
 };
 export const INDEXNOW_KEY = "fd59d3b522a91d003383c25004091ce5";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -40,8 +40,6 @@ function etsyListing(key) { return "https://www.etsy.com/listing/" + P[key].etsy
 
 
 // Product cards (home redesign). Images: assets/img/products/<key>-400.webp and -800.webp, made by site-src/make-product-images.py.
-const RISK_LINE = "Excel (.xlsx), instant download, one-time price, no subscription";
-const supportLine = () => 'Questions? <a class="nowrap" href="mailto:' + CONFIG.CONTACT_EMAIL + '">' + CONFIG.CONTACT_EMAIL + "</a>";
 const IMG_ALT = {
   "invoice-kit": "Invoice Follow-Up Kit listing image: the invoice tracker Excel file with follow-up flags, plus the email templates and PDF",
   "scope-pack": "Scope-Creep Protection Pack listing image: the scope-change log Excel file, plus the agreement and change order documents",
@@ -66,7 +64,7 @@ const IMG_ALT = {
   "client-project-bundle": "Client and Project Tracker Bundle listing image: the client CRM and project planner Excel files"
 };
 const SHORT = {
-  "get-paid-system": "All three kits plus a Quick-Start guide, the Freelance Money Dashboard, a Client Contract + SOW, and the Get Paid Playbook.",
+  "get-paid-system": "All three kits plus the Freelance Money Dashboard, a Client Contract + SOW, the Get Paid Playbook and a Quick-Start guide. 45 files in one download.",
   "invoicing-time-bundle": "Time Tracker to Invoice plus Invoice Follow-Up Kit.",
   "pricing-proposals-bundle": "Freelance Rate Calculator plus Proposal Generator Pack.",
   "client-project-bundle": "Client CRM &amp; Pipeline Tracker plus Project Planner &amp; Deadline Tracker.",
@@ -93,34 +91,50 @@ function pimg(key, sizes, eager) {
   return '<img src="' + a + '-400.webp" srcset="' + a + '-400.webp 400w, ' + a + '-800.webp 800w" sizes="' + sizes + '" width="400" height="400" alt="' + esc(IMG_ALT[key]) + '"' +
     (eager ? ' fetchpriority="high" decoding="async"' : ' loading="lazy" decoding="async"') + ">";
 }
-function homeCard(key, badge) {
+// Round 2 cards: one card for the catalog, home and tool/guide pages. Whole card clickable (stretched name link);
+// bundles get the solid green button, singles an outline button; the button carries the price and the product name in its label.
+export const BUNDLES = ["get-paid-system", "invoicing-time-bundle", "pricing-proposals-bundle", "client-project-bundle"];
+export const isBundle = (k) => BUNDLES.includes(k);
+function productCard(key, o) {
   const p = P[key];
-  const href = productUrl(key, "gumroad", "page", "home", p.gumroad);
+  const href = productUrl(key, "gumroad", o.medium, o.slug, o.content || p.gumroad);
   const ev = ' rel="noopener" data-goatcounter-click="click-gumroad-' + p.gumroad + '" data-product="' + key + '"';
-  return '<article class="pcard' + (badge ? " featured" : "") + '" id="card-' + key + '" data-card="' + key + '">' +
-    '<a class="pcard-img" href="' + esc(href) + '"' + ev + ' tabindex="-1" aria-hidden="true">' + pimg(key, "(min-width: 1040px) 340px, (min-width: 640px) 45vw, 92vw") + "</a>" +
-    (badge ? '<span class="badge">' + badge + "</span>" : "") +
-    '<h3 class="pcard-name"><a href="' + esc(href) + '"' + ev + ">" + esc(p.name) + "</a></h3>" +
+  const b = isBundle(key);
+  const label = "Buy " + p.name + (b && !/bundle/i.test(p.name) ? " (bundle)" : "") + " for " + priceTxt(key) + " on Gumroad";
+  const kicker = o.kicker || (b ? "Bundle" : "");
+  return '<article class="pcard' + (b ? " is-bundle" : "") + (o.inline ? " inline-card" : "") + '" data-card="' + key + '"' + (o.id ? ' id="card-' + key + '"' : "") + ">" +
+    '<div class="pcard-img">' + pimg(key, o.sizes || "(min-width: 1040px) 270px, (min-width: 640px) 45vw, 92vw") + "</div>" +
+    '<div class="pcard-body">' + (kicker ? '<p class="pcard-kicker">' + kicker + "</p>" : "") +
+    '<h3 class="pcard-name"><a class="stretch" href="' + esc(href) + '"' + ev + ">" + esc(p.name) + "</a></h3>" +
     '<p class="pcard-desc">' + (SHORT[key] || "") + "</p>" +
-    '<p class="pcard-price"><span data-price="' + key + '">' + priceTxt(key) + "</span></p>" +
-    '<a class="buy" href="' + esc(href) + '"' + ev + '>Buy on Gumroad<span class="vh">: ' + esc(p.name) + "</span></a>" +
-    '<p class="risk">' + RISK_LINE + "</p>" +
-    '<p class="risk support">' + supportLine() + "</p>" +
-    "</article>";
+    '<p class="pcard-foot"><a class="buy' + (b ? "" : " outline") + '" href="' + esc(href) + '"' + ev + ' aria-label="' + esc(label) + '">' + (b ? "Get the bundle" : "Buy") +
+    ' &middot; <span class="pcard-price"><span data-price="' + key + '">' + priceTxt(key) + "</span></span></a></p>" +
+    "</div></article>";
 }
-function pageCard(key, h, content) {
-  const p = P[key];
-  const href = productUrl(key, "etsy", h.medium, h.slug, content);
-  const ev = ' rel="noopener" data-goatcounter-click="click-etsy-' + key + '" data-product="' + key + '"';
-  return '<article class="pcard inline-card" data-card="' + key + '">' +
-    '<a class="pcard-img" href="' + esc(href) + '"' + ev + ' tabindex="-1" aria-hidden="true">' + pimg(key, "(min-width: 640px) 200px, 80vw") + "</a>" +
-    '<div class="pcard-body"><h3 class="pcard-name"><a href="' + esc(href) + '"' + ev + ">" + esc(p.name) + "</a></h3>" +
-    '<p class="pcard-desc">' + (SHORT[key] || "") + "</p>" +
-    '<p class="pcard-price"><span data-price="' + key + '">' + priceTxt(key) + "</span> on Etsy</p>" +
-    '<a class="buy" href="' + esc(href) + '"' + ev + '>Buy on Etsy<span class="vh">: ' + esc(p.name) + "</span></a>" +
-    '<p class="risk">' + RISK_LINE + "</p>" +
-    '<p class="risk support">' + supportLine() + "</p></div>" +
-    "</article>";
+function freeCard(h, content) {
+  return '<aside class="freecard" aria-labelledby="free-' + content + '"><p class="pcard-kicker">Free download</p><p class="free-h" id="free-' + content + '">3 emails to rescue a late invoice</p>' +
+    "<p>Friendly, due-today and first-overdue emails to copy and paste, plus a one-page &ldquo;which email when&rdquo; guide.</p>" + h.leadBtn(content) + "</aside>";
+}
+function relatedBox(key, h, content) {
+  const c = content || "related";
+  return '<section class="related" aria-label="Related template and free download">' +
+    productCard(key, { medium: h.medium, slug: h.slug, content: c, inline: true, kicker: h.medium === "tool" ? "Template that matches this tool" : "Related template", sizes: "(min-width: 640px) 150px, 92vw" }) +
+    freeCard(h, c) + "</section>";
+}
+// Full catalog for /templates/: every product exactly once, grouped, with jump links.
+export const GROUPS = [
+  ["bundles", "Bundles", "Bundles", "Two or more products in one download, for less than buying them one by one.", BUNDLES, 4],
+  ["kits", "Kits", "Kits", "An Excel tracker plus Word (.docx) and PDF documents for one job.", ["invoice-kit", "scope-pack", "proposal-pack"], 3],
+  ["templates", "Templates and trackers", "Templates", "Single Excel (.xlsx) workbooks, each with a worked example and a blank version.", ["hourly-rate", "rate-calculator", "invoice-template", "invoice-tracker", "time-tracker", "timesheet", "client-crm", "project-planner", "gantt", "bookkeeping", "expense-tax", "income-goal"], 4],
+  ["y2027", "2027 planners", "2027", "Plan the 2027 year by month and by week.", ["pace-tracker-2027", "tax-planner-2027"], 2]
+];
+function catalogHtml(h) {
+  const listed = GROUPS.flatMap((g) => g[4]);
+  for (const k of Object.keys(P)) if (!listed.includes(k)) throw new Error("catalog is missing product " + k);
+  if (new Set(listed).size !== listed.length) throw new Error("catalog lists a product twice");
+  const jump = '<nav class="jump" aria-label="Template categories">' + GROUPS.map((g) => '<a href="#' + g[0] + '">' + g[2] + ' <span class="count">' + g[4].length + "</span></a>").join("") + "</nav>";
+  return jump + "\n" + GROUPS.map(([id, title, , lead, keys, cols]) => '<section class="pgroup" id="' + id + '" aria-labelledby="' + id + '-h">\n<h2 id="' + id + '-h">' + title + '</h2>\n<p class="section-lead">' + lead + '</p>\n<div class="pgrid cols-' + cols + '">\n' +
+    keys.map((k) => productCard(k, { medium: h.medium, slug: h.slug, id: true })).join("\n") + "\n</div>\n</section>").join("\n");
 }
 
 // Content files: site-src/content/*.html. Each starts with a <!--meta {JSON} --> block, then the body.
@@ -138,7 +152,11 @@ function expand(s, h) {
       case "url": return h.url(a[0]);
       case "name": return h.name(a[0]);
       case "steps": return h.steps();
-      case "card": return pageCard(a[0], h, a[1] || "card");
+      case "card": return productCard(a[0], { medium: h.medium, slug: h.slug, content: a[1] || "card", inline: true });
+      case "related": return relatedBox(a[0], h, a[1]);
+      case "catalog": return catalogHtml(h);
+      case "free": return freeCard(h, a[0] || "card");
+      case "mark": return '<img class="mark-lg" src="/assets/img/brand/logo-mark-128.png" width="64" height="64" alt="Get Paid Kit logo: a document with a green check mark">';
       case "gc": { const v = (args || "").split("^"); return CONFIG.GOATCOUNTER_CODE ? v[0] : v[1]; }
       default: throw new Error("unknown token " + m);
     }
@@ -169,8 +187,10 @@ function helpers(page) {
     medium, slug, P, url, abs, esc,
     price: (k) => '<span data-price="' + k + '">' + priceTxt(k) + "</span>",
     name: (k) => esc(P[k].name),
-    pl: (k, text, content, store) => a(productUrl(k, store || "etsy", medium, slug, content || "inline"), text || esc(P[k].name), "click-" + (store || "etsy") + "-" + k, ' data-product="' + k + '"'),
-    gum: (k, content) => P[k].gumroad ? ' <span class="alt">Also on ' + a(productUrl(k, "gumroad", medium, slug, content || "inline"), "Gumroad", "click-gumroad-" + k, ' data-product="' + k + '"') + "</span>" : "",
+    // One store per product: inline product links go to Gumroad. Etsy appears only as the footer "Also on Etsy" shop link.
+    pl: (k, text, content, store) => a(productUrl(k, store || "gumroad", medium, slug, content || "inline"), text || esc(P[k].name), "click-" + (store || "gumroad") + "-" + k, ' data-product="' + k + '"'),
+    gum: () => "",
+    leadBtn: (content) => '<a class="btn btn-free" href="' + esc(DATA.leadmagnet.url + "?" + utm(medium, slug, content || "inline")) + '" rel="noopener" data-goatcounter-click="click-leadmagnet">Get the free emails (PDF)</a>',
     lead: (text, content) => a(DATA.leadmagnet.url + "?" + utm(medium, slug, content || "inline"), text || "Free: 3 Emails to Rescue a Late Invoice", "click-leadmagnet"),
     shop: (text, content) => a(DATA.etsyShop + "?" + utm(medium, slug, content || "inline"), text || "Get Paid Kit on Etsy", "click-etsy-shop"),
     link: (p, text) => '<a href="' + url(p) + '">' + text + "</a>",
@@ -183,7 +203,7 @@ function helpers(page) {
   return h;
 }
 
-const FONT_NOTE = "";
+const THEME_INIT = '<script>try{var t=localStorage.getItem("gpk-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}<\/script>';
 function head(page, ld) {
   const canon = abs(page.path);
   const ogImg = abs(page.ogImage || "/og-image_1200x630.png");
@@ -194,16 +214,21 @@ function head(page, ld) {
     '<meta property="og:title" content="' + esc(ogTitle) + '">', '<meta property="og:description" content="' + esc(page.desc) + '">',
     '<meta property="og:url" content="' + canon + '">', '<meta property="og:image" content="' + ogImg + '">',
     '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
+    page.ogAlt ? '<meta property="og:image:alt" content="' + esc(page.ogAlt) + '">' : "",
     '<meta name="twitter:card" content="summary_large_image">', '<meta name="twitter:site" content="@VR_Entropy">', '<meta name="twitter:title" content="' + esc(ogTitle) + '">',
-    '<meta name="twitter:description" content="' + esc(page.desc) + '">', '<meta name="twitter:image" content="' + ogImg + '">'
-  ];
+    '<meta name="twitter:description" content="' + esc(page.desc) + '">', '<meta name="twitter:image" content="' + ogImg + '">',
+    page.ogAlt ? '<meta name="twitter:image:alt" content="' + esc(page.ogAlt) + '">' : ""
+  ].filter(Boolean);
   if (page.kind === "guide") og.push('<meta property="article:published_time" content="' + page.published + '">', '<meta property="article:modified_time" content="' + (page.modified || page.published) + '">');
   return ['<meta charset="UTF-8">', '<meta name="viewport" content="width=device-width, initial-scale=1.0">',
     "<title>" + esc(page.title) + "</title>", '<meta name="description" content="' + esc(page.desc) + '">',
     page.noindex ? '<meta name="robots" content="noindex">' : '<link rel="canonical" href="' + canon + '">',
+    '<meta name="color-scheme" content="light dark">', THEME_INIT,
+    '<link rel="preload" href="' + url("/assets/fonts/inter-latin-var.woff2") + '" as="font" type="font/woff2" crossorigin>',
     '<link rel="icon" href="' + url("/favicon.ico") + '" sizes="any">', '<link rel="icon" type="image/png" sizes="32x32" href="' + url("/favicon-32x32.png") + '">',
     '<link rel="apple-touch-icon" sizes="180x180" href="' + url("/apple-touch-icon.png") + '">', ...og,
     '<link rel="stylesheet" href="' + url("/assets/site.css") + '">',
+    '<script src="' + url("/assets/theme.js") + '" defer><\/script>',
     ld ? '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, "\\u003c") + "<\/script>" : ""].filter(Boolean).join("\n  ");
 }
 
@@ -220,7 +245,12 @@ function orgNode(full) {
 // only support pages focused on one product, so this list page is not eligible for either. The markup is kept complete
 // and accurate anyway: each ListItem carries a Product with a valid Offer built only from products.json and the card copy.
 const PLAIN = (h) => String(h).replace(/&amp;/g, "&").replace(/&rsquo;/g, "\u2019");
-export function homeProductList() {
+// Our own 30-day guarantee, honored by email (Ops confirmed it is set on every Gumroad product, 2026-12-14). Only on offers whose URL is Gumroad.
+// returnMethod is left out on purpose: schema.org has no "by email" value, and ReturnByMail would be untrue for a digital download.
+export const RETURN_POLICY = { "@type": "MerchantReturnPolicy", applicableCountry: "US", returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+  merchantReturnDays: 30, refundType: "https://schema.org/FullRefund", returnFees: "https://schema.org/FreeReturn", merchantReturnLink: abs("/#faq") };
+export function homeProductList(listPath) {
+  listPath = listPath || "/templates/";
   const keys = Object.keys(P);
   return { "@type": "ItemList", name: "Get Paid Kit templates", numberOfItems: keys.length, itemListElement: keys.map((k, i) => {
     const p = P[k];
@@ -233,14 +263,14 @@ export function homeProductList() {
       sku: p.gumroad || p.etsyId,
       productID: p.etsyId,
       brand: { "@type": "Brand", name: "Get Paid Kit" },
-      url: abs("/#card-" + k),
+      url: abs(listPath + "#card-" + k),
       offers: { "@type": "Offer", price: p.price.toFixed(2), priceCurrency: DATA.currency || "USD", availability: "https://schema.org/InStock", itemCondition: "https://schema.org/NewCondition",
-        url: "https://getpaidkitco.gumroad.com/l/" + p.gumroad, seller: { "@id": ORG_ID } }
+        url: "https://getpaidkitco.gumroad.com/l/" + p.gumroad, seller: { "@id": ORG_ID }, hasMerchantReturnPolicy: RETURN_POLICY }
     } };
   }) };
 }
 export function itemListNode(keys) {
-  return { "@type": "ItemList", name: "Get Paid Kit templates", itemListElement: keys.map((k, i) => ({ "@type": "ListItem", position: i + 1, name: P[k].name, url: etsyListing(k) })) };
+  return { "@type": "ItemList", name: "Get Paid Kit templates", itemListElement: keys.map((k, i) => ({ "@type": "ListItem", position: i + 1, name: P[k].name, url: "https://getpaidkitco.gumroad.com/l/" + P[k].gumroad })) };
 }
 function crumbsOf(page) { return [["Home", "/"]].concat(page.crumbs || []).concat([[page.crumb || page.h1, page.path]]); }
 function jsonld(page) {
@@ -258,26 +288,35 @@ function jsonld(page) {
   if (page.faq && page.faq.length) g.push({ "@type": "FAQPage", mainEntity: page.faq.map((q) => ({ "@type": "Question", name: strip(q[0]), acceptedAnswer: { "@type": "Answer", text: strip(q[1]) } })) });
   if (page.howto) g.push({ "@type": "HowTo", name: page.howto.name, step: page.howto.steps.map((s, i) => ({ "@type": "HowToStep", position: i + 1, text: s })) });
   if (page.itemList) g.push(itemListNode(page.itemList));
+  if (page.productList) g.push(homeProductList(page.path));
   return { "@context": "https://schema.org", "@graph": g };
 }
 
-function header(page, h) {
-  const cur = (s) => (page.section === s ? ' aria-current="page"' : "");
-  return '<header class="site"><div class="wrap"><a class="brand" href="' + url("/") + '"><span aria-hidden="true"></span>Get Paid Kit</a>' +
-    '<nav aria-label="Main"><a href="' + url("/") + '">Home</a><a href="' + url("/tools/") + '"' + cur("tools") + ">Tools</a><a href=\"" + url("/guides/") + '"' + cur("guides") + ">Guides</a>" +
-    h.shop("Shop on Etsy", "header") + "</nav></div></header>";
+const MARK = (px) => '<img class="brand-mark" src="' + url("/assets/img/brand/logo-mark-64.png") + '" width="' + px + '" height="' + px + '" alt="">';
+const TOGGLE = '<button type="button" class="theme-toggle" aria-label="Switch to dark mode" title="Light or dark mode"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>';
+export const DISCLAIMER = "Templates, tools and guides are examples, not legal or financial advice. <strong>Not tax advice.</strong> For organizing only; confirm amounts and dates with a tax professional or the IRS. Examples use fictional people and businesses.";
+function navKey(page) { const p = page.path || "/"; return p.startsWith("/templates/") ? "templates" : p.startsWith("/tools/") ? "tools" : p.startsWith("/guides/") ? "guides" : p.startsWith("/about/") ? "about" : ""; }
+function header(page) {
+  const k = navKey(page), cur = (s) => (k === s ? ' aria-current="page"' : "");
+  return '<header class="site"><div class="wrap"><a class="brand" href="' + url("/") + '">' + MARK(32) + "<span>Get Paid Kit</span></a>" +
+    '<nav class="mainnav" aria-label="Main"><a href="' + url("/templates/") + '"' + cur("templates") + ">Templates</a><a href=\"" + url("/tools/") + '"' + cur("tools") + ">Free tools</a><a href=\"" + url("/guides/") + '"' + cur("guides") + ">Blog</a>" +
+    '<a href="' + url("/#free-emails") + '">Free emails</a><a href="' + url("/about/") + '"' + cur("about") + ">About</a></nav>" + TOGGLE + "</div></header>";
 }
 function footer(page, h) {
   const a = (href, text, ev) => '<a href="' + esc(href) + '" rel="noopener" data-goatcounter-click="' + ev + '">' + text + "</a>";
-  return '<footer class="site"><div class="wrap"><nav aria-label="Footer"><a href="' + url("/tools/") + '">Free tools</a><a href="' + url("/guides/") + '">Guides</a><a href="' + url("/about/") + '">About</a><a href="' + url("/privacy/") + '">Privacy</a>' +
-    h.shop("Etsy shop", "footer") + a(DATA.gumroadStore + "?" + utm(h.medium, h.slug, "footer"), "Gumroad store", "click-gumroad-store") + h.lead("Free: 3 Emails to Rescue a Late Invoice", "footer") + "</nav>" +
-    "<p>Examples and templates, not legal or financial advice." + (page.tax ? " <strong>Not tax advice.</strong> For organizing only; confirm amounts and dates with a tax professional or the IRS." : "") + "</p>" +
-    "<p>Spreadsheet templates are Excel (.xlsx) files. &copy; Get Paid Kit</p>" +
-    "<p>Contact: <a href=\"mailto:" + CONFIG.CONTACT_EMAIL + "\">" + CONFIG.CONTACT_EMAIL + "</a></p></div></footer>";
+  const col = (title, links) => '<div class="fcol"><p class="fh">' + title + "</p><ul>" + links.map((l) => "<li>" + l + "</li>").join("") + "</ul></div>";
+  return '<footer class="site"><div class="wrap"><div class="fcols">' +
+    col("Templates", ['<a href="' + url("/templates/") + '">All templates</a>', '<a href="' + url("/templates/#bundles") + '">Bundles</a>', '<a href="' + url("/templates/#y2027") + '">2027 planners</a>',
+      a(DATA.gumroadStore + "?" + utm(h.medium, h.slug, "footer"), "Gumroad store", "click-gumroad-store"), h.shop("Also on Etsy", "footer")]) +
+    col("Free", ['<a href="' + url("/tools/") + '">Free tools</a>', '<a href="' + url("/guides/") + '">Blog</a>', h.lead("Free emails (PDF)", "footer")]) +
+    col("Get Paid Kit", ['<a href="' + url("/about/") + '">About</a>', '<a href="' + url("/privacy/") + '">Privacy</a>', '<a href="mailto:' + CONFIG.CONTACT_EMAIL + '">' + CONFIG.CONTACT_EMAIL + "</a>", '<a href="' + DATA.pinterest + '" rel="noopener">Pinterest</a>']) +
+    '</div><div class="fbottom"><a class="brand" href="' + url("/") + '">' + MARK(28) + "<span>Get Paid Kit</span></a>" +
+    '<p class="fine">' + DISCLAIMER + '</p><p class="fine">&copy; 2026 Get Paid Kit. Spreadsheet files are Excel (.xlsx); documents are Word (.docx) and PDF.</p></div></div></footer>';
 }
+function faqBlock(items) { return '<div class="faq">' + items.map((q) => "<details><summary>" + q[0] + '</summary><div class="faq-a"><p>' + q[1] + "</p></div></details>").join("") + "</div>"; }
 function faqHtml(page) {
   if (!page.faq || !page.faq.length) return "";
-  return '<h2 class="faq-h" id="questions">Questions</h2><dl class="faq">' + page.faq.map((q) => "<dt>" + q[0] + "</dt><dd>" + q[1] + "</dd>").join("") + "</dl>";
+  return '<h2 class="faq-h" id="questions">Questions</h2>' + faqBlock(page.faq);
 }
 function goat() { return CONFIG.GOATCOUNTER_CODE ? '<script data-goatcounter="https://' + CONFIG.GOATCOUNTER_CODE + '.goatcounter.com/count" async src="https://gc.zgo.at/count.js"><\/script>' : ""; }
 
@@ -287,127 +326,123 @@ function render(page) {
   if (page.faqRaw) page.faq = page.faqRaw.map((q) => [expand(q[0], h), expand(q[1], h)]);
   const crumbs = page.noBreadcrumb ? "" : '<nav class="crumbs" aria-label="Breadcrumb"><ol>' + crumbsOf(page).map((c, i, arr) => "<li>" + (i === arr.length - 1 ? '<span aria-current="page">' + esc(c[0]) + "</span>" : '<a href="' + url(c[1]) + '">' + esc(c[0]) + "</a>") + "</li>").join("") + "</ol></nav>";
   const scripts = (page.scripts || []).map((s) => '<script src="' + url("/assets/" + s) + '"><\/script>').join("\n");
-  return "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  " + head(page, page.noindex ? null : jsonld(page)) + "\n</head>\n<body>\n" +
-    '<a class="skip" href="#main">Skip to content</a>\n' + header(page, h) + '\n<main id="main" class="wrap">\n' + crumbs + "\n<h1>" + esc(page.h1) + "</h1>\n" + body + "\n" + faqHtml(page) + "\n</main>\n" + footer(page, h) + "\n" + scripts + (scripts ? "\n" : "") + goat() + "\n</body>\n</html>\n";
+  return "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  " + head(page, page.noindex ? null : jsonld(page)) + "\n</head>\n<body class=\"" + (page.kind || "page") + "\">\n" +
+    '<a class="skip" href="#main">Skip to content</a>\n' + header(page) + '\n<main id="main" class="wrap' + (page.wide ? " wide-page" : " prose") + '">\n' + crumbs + "\n<h1>" + esc(page.h1) + "</h1>\n" + body + "\n" + faqHtml(page) + "\n</main>\n" + footer(page, h) + "\n" + scripts + (scripts ? "\n" : "") + goat() + "\n</body>\n</html>\n";
 }
 
 function out(p) { return p.endsWith("/") ? p + "index.html" : p; }
 function write(rel, s) { const f = path.join(ROOT, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s); }
 
-// Home page: patch only the blocks between gpk markers (title/meta/JSON-LD, the free tools strip, footer links, analytics).
+// Home page (round 2): short front door. Order: hero, Start here (featured products, bundles first), trust strip, free emails,
+// free tools + popular guides, link to /templates/, FAQ. Each product appears once; the full catalog lives on /templates/.
+export const HOME_TITLE = "Freelance Invoice & Tax Templates (Excel) | Get Paid Kit";
+const CE = () => '<a href="mailto:' + CONFIG.CONTACT_EMAIL + '">' + CONFIG.CONTACT_EMAIL + "</a>";
+export const REFUND_LINE = "30-day refund, no questions asked";
+export const HOME_FAQ = () => [
+  ["Can I use the templates for client work?", "Yes. Your purchase covers your own business, including the work you do for your own clients. Please do not resell, share or give away the files or edited copies of them."],
+  ["Which formats does each product include?", "Every spreadsheet is an Excel (.xlsx) file, and every product includes a PDF quick-start. The three kits, Get Paid System, the Invoicing &amp; Time Bundle and the Pricing &amp; Proposals Bundle also include Word (.docx) documents with PDF copies."],
+  ["Do I get updates?", "Yes. If we update a template, the new file replaces the old one on Gumroad, and you can download it again from your Gumroad library at no extra cost."],
+  ["Can I get a refund?", "Email " + CE() + " within 30 days of purchase for a full refund, no questions asked."],
+  ["Is this legal or tax advice?", "No. Templates, tools and guides are examples, not legal or financial advice. Not tax advice. For organizing only; confirm amounts and dates with a tax professional or the IRS. Have a lawyer review the contract template for your situation."]
+];
+const TOOL_BLURB = {
+  "/tools/late-invoice-email-generator/": "Write the right reminder for any stage, with a dated send schedule.",
+  "/tools/freelance-hourly-rate-calculator/": "Work back from the income you want to an hourly, day and project rate.",
+  "/tools/invoice-due-date-calculator/": "Turn Net 30 and other terms into a due date and reminder dates.",
+  "/tools/freelance-tax-set-aside-calculator/": "See what to move to tax savings per payment, month and quarter. Not tax advice."
+};
+const POPULAR_GUIDES = [
+  ["/guides/late-invoice-email/", "A dated reminder schedule and four emails for a $1,850 invoice."],
+  ["/guides/freelance-hourly-rate/", "Seven steps from a $50,000 take-home goal to $83.28 an hour."],
+  ["/guides/freelance-taxes-set-aside/", "A worked US example with the self-employment tax math. Not tax advice."]
+];
 function patchHome(pages) {
   let s = fs.readFileSync(ROOT + "index.html", "utf8");
-  const home = { path: "/", title: "Excel Templates for Freelancers | Get Paid Kit", desc: "Excel (.xlsx) templates and kits for freelancers: invoice follow-ups, scope-creep protection, proposals, rates and tax set-aside. Free tools and guides.", ogTitle: "Get Paid Kit: Excel Templates for Freelancers", kind: "home" };
-  const ld = { "@context": "https://schema.org", "@graph": [orgNode(true), { "@type": "WebSite", name: "Get Paid Kit", alternateName: "GetPaidKitCo", url: abs("/"), publisher: { "@id": ORG_ID } }, homeProductList()] };
-  const hd = head(home, ld).split("\n  ").filter((l) => !/charset|viewport|stylesheet|rel="icon"|apple-touch/.test(l)).join("\n  ");
+  const home = { path: "/", title: HOME_TITLE, kind: "home",
+    desc: "Excel (.xlsx) and Word (.docx) templates for freelancers: invoices and follow-ups, bookkeeping, tax set-asides, proposals and rates. Free tools and guides.",
+    ogTitle: "Get Paid Kit: Excel Templates for Freelancers", ogImage: "/assets/img/og-home-get-paid-system.png",
+    ogAlt: "Get Paid System cover: an Excel money dashboard, a Word contract and the Get Paid Playbook, next to the Get Paid Kit logo" };
+  const faqItems = HOME_FAQ();
+  const ld = { "@context": "https://schema.org", "@graph": [orgNode(true), { "@type": "WebSite", name: "Get Paid Kit", alternateName: "GetPaidKitCo", url: abs("/"), publisher: { "@id": ORG_ID } },
+    { "@type": "FAQPage", mainEntity: faqItems.map((q) => ({ "@type": "Question", name: strip(q[0]), acceptedAnswer: { "@type": "Answer", text: strip(q[1]) } })) }] };
   const hh = helpers({ section: null, path: "/" });
-  const tools = pages.filter((p) => p.section === "tools" && p.kind === "tool");
-  const strip = '<section class="signup" id="free-tools" aria-labelledby="free-tools-h">\n      <h2 id="free-tools-h">Free tools and guides</h2>\n      <p>Free browser tools for freelancers. No sign-up; runs in your browser.</p>\n      <ul class="tool-list">\n' +
-    tools.map((t) => '        <li><a href="' + url(t.path) + '">' + esc(t.h1) + "</a></li>").join("\n") +
-    '\n      </ul>\n      <p><a href="' + url("/tools/") + '">All free tools</a> &middot; <a href="' + url("/guides/") + '">Guides with worked examples</a></p>\n    </section>';
   const gumHome = (k) => productUrl(k, "gumroad", "page", "home", P[k].gumroad);
-  const gl = (k, text) => '<a href="' + esc(gumHome(k)) + '" rel="noopener" data-goatcounter-click="click-gumroad-' + P[k].gumroad + '" data-product="' + k + '">' + text + "</a>";
+  const ctx = { medium: "page", slug: "home" };
 
-  // Seasonal banner: the 2027 planning strip, shortened. Links only; the products themselves are in the grid below.
-  const seasonal = '<aside class="seasonal" aria-label="2027 planning"><div class="wrap wide"><p><strong>Planning 2027?</strong> ' +
-    gl("pace-tracker-2027", esc(P["pace-tracker-2027"].name)) + " &middot; " + gl("income-goal", esc(P["income-goal"].name)) + " &middot; " +
-    '<a href="' + url("/tools/freelance-tax-set-aside-calculator/") + '">Freelance Tax Set-Aside Calculator</a> &middot; ' +
-    '<a href="' + url("/guides/freelance-taxes-set-aside/") + '">Freelance taxes: how much to set aside</a></p></div></aside>';
+  const seasonal = '<aside class="seasonal" aria-label="2027 planning"><div class="wrap"><p><strong>Planning 2027?</strong> <a href="' + url("/templates/#y2027") + '">See the 2027 planners &rarr;</a></p></div></aside>';
 
-  // Hero: Get Paid System as the featured item, with a "what you get" list and a value breakdown from products.json.
+  // Hero. Figures checked against products.json and the live Gumroad listing (45 files, 7-day setup plan, 8 scripts).
   const parts = ["invoice-kit", "scope-pack", "proposal-pack"];
   const sum = parts.reduce((a, k) => a + P[k].price, 0);
+  const gps = "get-paid-system";
+  // To drop the $72 comparison, change only this line.
+  const valueLine = "The three kits are $" + sum + ' bought separately; the System adds the dashboard, contract and playbook for <span data-price="' + gps + '">' + priceTxt(gps) + "</span>.";
   const hero = '<section class="hero" aria-labelledby="hero-h">\n' +
-    '  <div class="hero-copy">\n' +
-    '    <p class="eyebrow">Excel (.xlsx) templates for freelancers</p>\n' +
-    '    <h1 id="hero-h">Stop chasing. Start collecting.</h1>\n' +
-    '    <p class="subhead">Practical templates that help freelancers get paid on time and protect their scope.</p>\n' +
-    '    <div class="hero-feature">\n' +
-    '      <p class="eyebrow">Featured bundle</p>\n' +
-    '      <h2 class="hero-name">' + esc(P["get-paid-system"].name) + ' <span class="hero-price"><span data-price="get-paid-system">' + priceTxt("get-paid-system") + "</span></span></h2>\n" +
-    '      <h3 class="hero-sub">What you get</h3>\n' +
-    '      <ul class="gets">\n' +
-    parts.map((k) => '        <li>' + esc(P[k].name) + "</li>").join("\n") + "\n" +
-    "        <li>Quick-Start guide (PDF)</li>\n        <li>Freelance Money Dashboard (Excel .xlsx)</li>\n        <li>Client Contract + Statement of Work</li>\n        <li>Get Paid Playbook</li>\n" +
-    "      </ul>\n" +
-    '      <div class="value" data-value-bundle="get-paid-system">\n' +
-    '        <h3 class="hero-sub">Value breakdown</h3>\n' +
-    '        <table class="value-table"><caption class="vh">Prices of the three kits when bought separately</caption><tbody>\n' +
-    parts.map((k) => '          <tr><th scope="row" data-value-part="' + k + '">' + esc(P[k].name) + '</th><td><span data-price="' + k + '">' + priceTxt(k) + "</span></td></tr>").join("\n") + "\n" +
-    '          <tr class="value-total"><th scope="row">Three kits bought separately</th><td data-value-sum="' + sum + '">$' + sum + "</td></tr>\n" +
-    '          <tr class="value-bundle"><th scope="row">' + esc(P["get-paid-system"].name) + ', all three kits plus the extras</th><td><span data-price="get-paid-system">' + priceTxt("get-paid-system") + "</span></td></tr>\n" +
-    "        </tbody></table>\n" +
-    '        <p class="risk">The extras are included in the bundle and are not sold separately.</p>\n' +
-    "      </div>\n" +
-    '      <a class="buy big-buy" href="' + esc(gumHome("get-paid-system")) + '" rel="noopener" data-goatcounter-click="click-gumroad-' + P["get-paid-system"].gumroad + '" data-product="get-paid-system">Buy ' + esc(P["get-paid-system"].name) + " &middot; " + priceTxt("get-paid-system") + "</a>\n" +
-    '      <p class="risk">' + RISK_LINE + "</p>\n" +
-    '      <p class="risk support">' + supportLine() + "</p>\n" +
-    '      <p class="hero-more"><a href="#products">See all templates</a></p>\n' +
-    "    </div>\n  </div>\n" +
-    '  <div class="hero-media">' + pimg("get-paid-system", "(min-width: 900px) 460px, 92vw", true).replace('width="400" height="400"', 'width="800" height="800"').replace("-400.webp\" srcset", "-800.webp\" srcset") + "</div>\n" +
-    "</section>";
+    '<h1 id="hero-h">Stop chasing. Start collecting.</h1>\n' +
+    '<div class="hero-grid">\n<div class="hero-copy">\n' +
+    '<p class="subhead">Excel (.xlsx) and Word (.docx) templates that track every invoice, send the follow-up emails, log scope changes and price your proposals.</p>\n' +
+    '<p class="eyebrow">Featured bundle: ' + esc(P[gps].name) + "</p>\n" +
+    '<ul class="outcomes">\n' +
+    "<li><strong>45 files in one download:</strong> the Invoice Follow-Up Kit, Scope-Creep Protection Pack and Proposal Generator Pack, plus a Freelance Money Dashboard.</li>\n" +
+    "<li><strong>A 7-day setup plan</strong> and 8 scripts for awkward money conversations, in the Get Paid Playbook.</li>\n" +
+    "<li><strong>For freelancers and small service businesses:</strong> every file comes as a worked example and a blank copy.</li>\n</ul>\n" +
+    '<div class="hero-buy"><a class="buy big-buy" href="' + esc(gumHome(gps)) + '" rel="noopener" data-goatcounter-click="click-gumroad-' + P[gps].gumroad + '" data-product="' + gps + '">Buy ' + esc(P[gps].name) + ' &middot; <span data-price="' + gps + '">' + priceTxt(gps) + "</span></a>\n" +
+    '<p class="hero-trust"><span>Secure checkout on Gumroad</span><span>' + REFUND_LINE + "</span></p></div>\n" +
+    '<p class="value-line" data-value-bundle="' + gps + '" data-value-parts="' + parts.join(" ") + '" data-value-sum="' + sum + '">' + valueLine + "</p>\n" +
+    '<details class="included"><summary>See everything included</summary><ul>\n' +
+    "<li><strong>Invoice Follow-Up Kit:</strong> payment tracker (.xlsx), 8-step email sequence, 4 bonus templates and a phone script (.docx, .pdf).</li>\n" +
+    "<li><strong>Scope-Creep Protection Pack:</strong> scope-change log (.xlsx), mini-agreement, change order and scope scripts (.docx, .pdf).</li>\n" +
+    "<li><strong>Proposal Generator Pack:</strong> pricing calculator (.xlsx), proposal template and a pricing and follow-up playbook (.docx, .pdf).</li>\n" +
+    "<li><strong>Freelance Money Dashboard</strong> (.xlsx): clients, invoices with follow-up flags, scope changes and proposals in one workbook.</li>\n" +
+    '<li><strong>Client Contract + Statement of Work</strong> (.docx, .pdf). <span class="legal-note">Template, not legal advice; have a lawyer review for your situation.</span></li>\n' +
+    "<li><strong>Get Paid Playbook</strong> (.docx, .pdf): a 7-day setup plan, a client-facing Rules of Engagement page and 8 scripts.</li>\n" +
+    "<li><strong>Quick-Start guide</strong> (PDF, 1 page): how the whole system fits together.</li>\n" +
+    "</ul><p>The extras are only sold as part of the System.</p></details>\n" +
+    "</div>\n" +
+    '<div class="hero-media">' + pimg(gps, "(min-width: 900px) 440px, 92vw", true).replace('width="400" height="400"', 'width="800" height="800"').replace('-400.webp" srcset', '-800.webp" srcset') + "</div>\n" +
+    "</div>\n</section>";
 
-  const groups = [
-    ["bundles", "Bundles", ["get-paid-system", "invoicing-time-bundle", "pricing-proposals-bundle", "client-project-bundle"]],
-    ["kits", "Kits", ["invoice-kit", "scope-pack", "proposal-pack"]],
-    ["templates", "Templates and trackers", ["hourly-rate", "rate-calculator", "invoice-template", "invoice-tracker", "time-tracker", "timesheet", "client-crm", "project-planner", "gantt", "bookkeeping", "expense-tax", "income-goal", "pace-tracker-2027", "tax-planner-2027"]]
-  ];
-  const listed = groups.flatMap((g) => g[2]);
-  for (const k of Object.keys(P)) if (!listed.includes(k)) throw new Error("home grid is missing product " + k);
-  const grid = '<div id="products" class="shop">\n' + groups.map(([id, title, keys]) =>
-    '  <section class="pgroup" aria-labelledby="g-' + id + '">\n    <h2 id="g-' + id + '">' + title + "</h2>\n    <div class=\"pgrid\">\n" +
-    keys.map((k) => "      " + homeCard(k, k === "get-paid-system" ? "TOP BUNDLE" : null)).join("\n") + "\n    </div>\n  </section>").join("\n") +
-    '\n  <p class="etsy">Also on Etsy: <a href="' + esc(DATA.etsyShop + "?" + utm("page", "home", "inline")) + '" data-goatcounter-click="click-etsy-shop" rel="noopener">Get Paid Kit on Etsy &rarr;</a></p>\n</div>';
+  const START = [["Get paid faster", "invoicing-time-bundle"], ["Price and win work", "pricing-proposals-bundle"], ["Win and run projects", "client-project-bundle"], ["Plan 2027 income and taxes", "tax-planner-2027"]];
+  if (START.some((x) => x[1] === gps)) throw new Error("Start here repeats the hero product");
+  const startHere = '<section class="start-here" id="start-here" aria-labelledby="start-here-h">\n<h2 id="start-here-h">Start here</h2>\n' +
+    '<p class="section-lead">Pick the job you need done. Every template is on the <a href="' + url("/templates/") + '">templates page</a>.</p>\n<div class="pgrid cols-4">\n' +
+    START.map(([t, k]) => productCard(k, Object.assign({ kicker: t }, ctx))).join("\n") + "\n</div>\n</section>";
 
-  const free = '<section class="signup free" id="free" aria-labelledby="free-h">\n' +
-    '  <h2 id="free-h">Free: 3 emails to rescue a late invoice</h2>\n' +
-    "  <p>Three copy-and-paste follow-up emails (friendly, due today, first overdue) plus a one-page &ldquo;which email when&rdquo; guide. Free download on Gumroad.</p>\n" +
-    '  <a class="btn" href="' + esc(DATA.leadmagnet.url + "?" + utm("page", "home", "jeedew")) + '" data-goatcounter-click="click-leadmagnet" rel="noopener">Get the free emails &rarr;</a>\n' +
-    '  <p class="fine">Free. No subscription.</p>\n</section>';
+  const trust = '<section class="trust" aria-label="How buying works"><ul>' +
+    "<li><strong>Excel (.xlsx) and Word (.docx)</strong> files you keep</li><li><strong>Instant download</strong>, one-time price, no subscription</li>" +
+    "<li><strong>Worked examples</strong> with fictional data, plus blank copies</li><li><strong>" + REFUND_LINE + ":</strong> email " + CE() + "</li></ul></section>";
 
-  // "Start here" row: three paths, each with its bundle (if one fits) plus 1-2 singles. Never the hero's featured item.
-  const PATHS = [
-    ["Get paid faster", "Invoicing and follow-ups, so invoices get paid sooner.", "invoicing-time-bundle", ["invoice-kit", "invoice-tracker"]],
-    ["Price &amp; win work", "Set your rates and send proposals clients can approve.", "pricing-proposals-bundle", ["proposal-pack", "hourly-rate"]],
-    ["Taxes &amp; income planning", "Plan 2027 income and keep track of what to set aside.", null, ["pace-tracker-2027", "income-goal"]]
-  ];
-  const pathItem = (k, bundle) => {
-    const href = gumHome(k);
-    return '<li class="path-item' + (bundle ? " is-bundle" : "") + '" data-path-product="' + k + '">' +
-      '<a class="path-img" href="' + esc(href) + '" rel="noopener" tabindex="-1" aria-hidden="true"><img src="/assets/img/products/' + k + '-400.webp" width="400" height="400" alt="" loading="lazy" decoding="async"></a>' +
-      '<span class="path-text">' + (bundle ? '<span class="path-kind">Bundle</span>' : "") + '<a href="' + esc(href) + '" rel="noopener" data-goatcounter-click="click-gumroad-' + P[k].gumroad + '" data-product="' + k + '">' + esc(P[k].name) + '</a> <span class="path-price"><span data-price="' + k + '">' + priceTxt(k) + "</span></span></span></li>";
-  };
-  const startHere = '<section class="start-here" id="start-here" aria-labelledby="start-here-h">\n  <h2 id="start-here-h">Start here</h2>\n  <p class="start-lead">Pick what you need help with. The full catalog is below.</p>\n  <div class="paths">\n' +
-    PATHS.map(([title, blurb, bundle, singles], i) => {
-      if (bundle === "get-paid-system" || singles.includes("get-paid-system")) throw new Error("start here path repeats the featured bundle");
-      return '    <div class="path" data-path="' + (i + 1) + '">\n      <h3>' + title + "</h3>\n      <p>" + blurb + '</p>\n      <ul class="path-list">\n' +
-        (bundle ? "        " + pathItem(bundle, true) + "\n" : "") + singles.map((k) => "        " + pathItem(k, false)).join("\n") +
-        '\n      </ul>\n    </div>';
-    }).join("\n") + '\n  </div>\n  <p class="risk path-risk">' + RISK_LINE + ". Questions? <a href=\"mailto:" + CONFIG.CONTACT_EMAIL + '">' + CONFIG.CONTACT_EMAIL + "</a></p>\n</section>";
+  const free = '<section class="free" id="free-emails" aria-labelledby="free-h">\n<div><p class="pcard-kicker">Free download</p><h2 id="free-h">3 emails to rescue a late invoice</h2>\n' +
+    "<p>Three copy-and-paste follow-up emails (friendly, due today, first overdue) plus a one-page &ldquo;which email when&rdquo; guide.</p></div>\n" +
+    '<div><a class="btn btn-free" href="' + esc(DATA.leadmagnet.url + "?" + utm("page", "home", "jeedew")) + '" data-goatcounter-click="click-leadmagnet" rel="noopener">Get the free emails (PDF)</a>\n' +
+    '<p class="fine">Free on Gumroad. No subscription.</p></div>\n</section>';
 
-  const faqItems = [
-    ["What format are the files?", "The templates are Excel (.xlsx) files. Some kits and bundles also include Word (.docx) and PDF documents; each listing says which formats it includes."],
-    ["How do I get the files?", "It is an instant download. After purchase, the store gives you the download."],
-    ["Is it a subscription?", "No. Every product is a one-time price, with no subscription."],
-    ["Can I get help?", 'Yes. Email <a href="mailto:' + CONFIG.CONTACT_EMAIL + '">' + CONFIG.CONTACT_EMAIL + "</a> with questions about the templates or the free tools."]
-  ];
-  const faq = '<section class="faq-sec" aria-labelledby="faq-h">\n  <h2 id="faq-h">Questions</h2>\n  <dl class="faq">' + faqItems.map((q) => "<dt>" + q[0] + "</dt><dd>" + q[1] + "</dd>").join("") + "</dl>\n</section>";
-  const about = '<section class="about-sec" aria-labelledby="about-h">\n  <h2 id="about-h">About Get Paid Kit</h2>\n' +
-    "  <p>Get Paid Kit makes templates that help freelancers get paid on time: invoices and follow-ups, scope protection, proposals, rates, time and income tracking, and expense and tax set-asides. The free tools run entirely in your browser. <a href=\"" + url("/about/") + '">More about Get Paid Kit</a>.</p>\n' +
-    '  <p class="risk">Templates are examples, not legal or financial advice. Tax content: <strong>Not tax advice.</strong> For organizing only; confirm amounts and dates with a tax professional or the IRS.</p>\n</section>';
+  const tools = pages.filter((p) => p.section === "tools" && p.kind === "tool");
+  const guideBy = (p) => pages.find((x) => x.path === p);
+  const freeTools = '<section class="free-tools" id="free-tools" aria-labelledby="free-tools-h">\n<h2 id="free-tools-h">Free tools</h2>\n<p class="section-lead">They run in your browser. Nothing you type is sent or saved, and there is no sign-up.</p>\n<div class="tiles cols-4">\n' +
+    tools.map((t) => '<a class="tile" href="' + url(t.path) + '"><strong>' + esc(t.h1) + "</strong><span>" + (TOOL_BLURB[t.path] || esc(t.desc)) + "</span></a>").join("\n") +
+    '\n</div>\n<h2 id="guides-h">Popular guides</h2>\n<div class="tiles cols-3">\n' +
+    POPULAR_GUIDES.map(([p, blurb]) => { const g = guideBy(p); if (!g) throw new Error("popular guide missing " + p); return '<a class="tile" href="' + url(p) + '"><strong>' + esc(g.h1) + "</strong><span>" + blurb + "</span></a>"; }).join("\n") +
+    '\n</div>\n<p class="more"><a href="' + url("/tools/") + '">All free tools</a> &middot; <a href="' + url("/guides/") + '">All guides on the blog</a></p>\n</section>';
 
-  const body = hero + "\n" + free + "\n" + startHere + "\n" + grid + "\n" + strip + "\n" + faq + "\n" + about;
+  const n = Object.keys(P).length;
+  const catalog = '<section class="catalog-cta" aria-labelledby="catalog-h">\n<h2 id="catalog-h">All ' + n + " templates</h2>\n" +
+    "<p>Bundles, kits, single templates and 2027 planners, each with what it does and its price.</p>\n" +
+    '<a class="btn" href="' + url("/templates/") + '">Browse all templates</a>\n</section>';
+  const faq = '<section class="faq-sec" id="faq" aria-labelledby="faq-h">\n<h2 id="faq-h">Questions</h2>\n' + faqBlock(faqItems) + "\n</section>";
+
+  const body = hero + "\n" + startHere + "\n" + trust + "\n" + free + "\n" + freeTools + "\n" + catalog + "\n" + faq;
   const rep = (name, content) => {
     const re = new RegExp("(<!-- gpk:" + name + " -->)[\\s\\S]*?(<!-- /gpk:" + name + " -->)");
     if (!re.test(s)) throw new Error("index.html is missing the gpk:" + name + " markers");
     s = s.replace(re, (_m, a, b) => a + "\n" + content + "\n" + b);
   };
-  rep("head", hd);
-  rep("preload", '<link rel="preload" as="image" type="image/webp" href="/assets/img/products/get-paid-system-800.webp" imagesrcset="/assets/img/products/get-paid-system-400.webp 400w, /assets/img/products/get-paid-system-800.webp 800w" imagesizes="(min-width: 900px) 460px, 92vw">');
-  rep("header", header({ section: null, path: "/" }, hh));
+  rep("head", head(home, ld));
+  rep("preload", '<link rel="preload" as="image" type="image/webp" href="/assets/img/products/get-paid-system-800.webp" imagesrcset="/assets/img/products/get-paid-system-400.webp 400w, /assets/img/products/get-paid-system-800.webp 800w" imagesizes="(min-width: 900px) 440px, 92vw">');
+  rep("header", header({ path: "/" }));
   rep("seasonal", seasonal);
   rep("home", body);
-  rep("footer", footer({ section: null, path: "/" }, hh));
+  rep("footer", footer({ path: "/" }, hh));
   rep("analytics", goat());
   fs.writeFileSync(ROOT + "index.html", s);
 }
@@ -430,7 +465,7 @@ write("robots.txt", "# Served at the root of the custom domain getpaidkitco.com.
 const LLMS_UTM = "?utm_source=llms&utm_medium=referral&utm_campaign=llms-txt";
 write("llms.txt", "# Get Paid Kit\n\n> Get Paid Kit makes templates that help freelancers get paid on time: invoices and follow-ups, scope protection, proposals, rates, time and income tracking, and expense and tax set-asides.\n\nSpreadsheet format: Excel (.xlsx). Digital download, one-time purchase. Prices $6 to $49.\nTemplates are examples, not legal or financial advice. Tax content: Not tax advice. For organizing only; confirm amounts and dates with a tax professional or the IRS.\n\n## Free tools\n" +
   pages.filter((p) => p.kind === "tool").map((p) => "- [" + p.h1 + "](" + abs(p.path) + "): " + p.desc).join("\n") + "\n\n## Guides\n" +
-  pages.filter((p) => p.kind === "guide").map((p) => "- [" + p.h1 + "](" + abs(p.path) + "): " + p.desc).join("\n") + "\n\n## About\n- [About Get Paid Kit](" + abs("/about/") + "): who we are, how the tools work, disclaimers.\n- [Free download: 3 Emails to Rescue a Late Invoice](" + DATA.leadmagnet.url.replace(/[?].*$/, "") + LLMS_UTM + ")\n\n## Shops\n- Etsy: " + DATA.etsyShop + LLMS_UTM + "\n- Gumroad: " + DATA.gumroadStore + LLMS_UTM + "\n\n## Contact\n- Email: " + CONFIG.CONTACT_EMAIL + "\n");
+  pages.filter((p) => p.kind === "guide").map((p) => "- [" + p.h1 + "](" + abs(p.path) + "): " + p.desc).join("\n") + "\n\n## Templates\n- [All templates](" + abs("/templates/") + "): bundles, kits, single templates and 2027 planners.\n\n## About\n- [About Get Paid Kit](" + abs("/about/") + "): who we are, how the tools work, disclaimers.\n- [Free download: 3 Emails to Rescue a Late Invoice](" + DATA.leadmagnet.url.replace(/[?].*$/, "") + LLMS_UTM + ")\n\n## Shops\n- Etsy: " + DATA.etsyShop + LLMS_UTM + "\n- Gumroad: " + DATA.gumroadStore + LLMS_UTM + "\n\n## Contact\n- Email: " + CONFIG.CONTACT_EMAIL + "\n");
 write(INDEXNOW_KEY + ".txt", INDEXNOW_KEY);
 write(".nojekyll", "");
 console.log("built " + pages.length + " pages + home patch, sitemap (" + indexable.length + " URLs), robots.txt, llms.txt");

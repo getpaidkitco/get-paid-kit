@@ -6,7 +6,7 @@ import puppeteer from "puppeteer-core";
 const ROOT = "/workspace/get-paid-kit-site";
 const OUT = "/workspace/site-tools-work/shots";
 fs.mkdirSync(OUT, { recursive: true });
-const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".png": "image/png", ".webp": "image/webp", ".ico": "image/x-icon", ".json": "application/json", ".xml": "application/xml", ".txt": "text/plain" };
+const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".png": "image/png", ".webp": "image/webp", ".ico": "image/x-icon", ".json": "application/json", ".xml": "application/xml", ".txt": "text/plain", ".woff2": "font/woff2" };
 const server = http.createServer((req, res) => {
   let u = decodeURIComponent(req.url.split("?")[0]);
   let f = path.join(ROOT, u);
@@ -123,16 +123,15 @@ await pg.screenshot({ path: OUT + "/tool1-stage4-confirm-date.png", fullPage: tr
   pg = await open("/tools/freelance-hourly-rate-calculator/");
   eq("GC script on tool page", await pg.evaluate(() => { const els = [...document.querySelectorAll('script[data-goatcounter]')]; return els.length + "|" + els.map((e) => e.getAttribute("data-goatcounter") + "|" + e.getAttribute("src")).join(); }), "1|https://getpaidkit.goatcounter.com/count|https://gc.zgo.at/count.js");
   await pg.click("#rc-copy");
-  await pg.$eval('a[data-goatcounter-click^="click-etsy-hourly-rate"]', (a) => { a.addEventListener("click", (e) => e.preventDefault()); a.click(); });
   await new Promise((r) => setTimeout(r, 300));
   const evs = await pg.evaluate(() => (window.__gcEvents || []).map((o) => o.path + ":" + o.event));
   eq("GC tool event tool-rate-copy", evs.join(","), "tool-rate-copy:true");
-  const bound = await pg.$eval('a[data-goatcounter-click^="click-etsy-hourly-rate"]', (a) => typeof window.goatcounter.count === "function");
+  const bound = await pg.$eval('a[data-goatcounter-click^="click-gumroad-hourly-rate"]', (a) => typeof window.goatcounter.count === "function");
   eq("GC stub loaded (count available)", bound, true);
   const attrs = await pg.evaluate(() => [...document.querySelectorAll("a[href*='gumroad.com'], a[href*='etsy.com']")].map((a) => a.getAttribute("data-goatcounter-click") + "|" + (a.getAttribute("rel") || "")));
-  await pg.$eval('a[data-goatcounter-click="click-gumroad-hourly-rate"]', (a) => { a.addEventListener("click", (e) => e.preventDefault()); a.click(); });
-  await pg.$eval('header a[data-goatcounter-click="click-etsy-shop"]', (a) => { a.addEventListener("click", (e) => e.preventDefault()); a.click(); });
-  eq("GC link clicks carry event names", (await pg.evaluate(() => window.__gcClicks)).join(","), "click-gumroad-hourly-rate,click-etsy-shop");
+  await pg.$eval('a.buy[data-goatcounter-click="click-gumroad-hourly-rate-calculator"]', (a) => { a.addEventListener("click", (e) => e.preventDefault()); a.click(); });
+  await pg.$eval('footer a[data-goatcounter-click="click-etsy-shop"]', (a) => { a.addEventListener("click", (e) => e.preventDefault()); a.click(); });
+  eq("GC link clicks carry event names", (await pg.evaluate(() => window.__gcClicks)).join(","), "click-gumroad-hourly-rate-calculator,click-etsy-shop");
   eq("GC every store link has click attr + noopener", attrs.every((x) => /^click-[a-z0-9-]+\|.*noopener/.test(x)) && attrs.length > 0, true);
   await pg.close();
   pg = await open("/");
@@ -141,7 +140,9 @@ await pg.screenshot({ path: OUT + "/tool1-stage4-confirm-date.png", fullPage: tr
 }
 
 // Images: each tool and guide page loads exactly one worked-example image at full size, and og:image points at it
-for (const pth of ["/tools/late-invoice-email-generator/", "/tools/freelance-hourly-rate-calculator/", "/tools/invoice-due-date-calculator/", "/tools/freelance-tax-set-aside-calculator/", "/guides/late-invoice-email/", "/guides/freelance-hourly-rate/", "/guides/freelance-taxes-set-aside/", "/guides/net-30-payment-terms/", "/guides/unpaid-invoice-what-to-do/", "/guides/price-a-freelance-project/"]) {
+// Round 2: the tax calculator no longer has the static example image (it showed as a blank bordered panel before it loaded)
+{ const pgT = await open("/tools/freelance-tax-set-aside-calculator/"); eq("R2 tax tool has no static example figure", await pgT.evaluate(() => document.querySelectorAll("main figure.shot").length), 0); await pgT.close(); }
+for (const pth of ["/tools/late-invoice-email-generator/", "/tools/freelance-hourly-rate-calculator/", "/tools/invoice-due-date-calculator/", "/guides/late-invoice-email/", "/guides/freelance-hourly-rate/", "/guides/freelance-taxes-set-aside/", "/guides/net-30-payment-terms/", "/guides/unpaid-invoice-what-to-do/", "/guides/price-a-freelance-project/"]) {
   const pg2 = await open(pth);
   await pg2.evaluate(() => { const i = document.querySelector("main figure.shot img"); if (i) i.loading = "eager"; });
   await pg2.waitForFunction(() => { const i = document.querySelector("main figure.shot img"); return i && i.complete; }, { timeout: 10000 }).catch(() => {});
@@ -182,7 +183,7 @@ for (const [p, n] of [["/guides/late-invoice-email/", "guide1-late-invoice-email
 
 // Redesign: header on every page, product cards with loaded images, prices and Buy buttons, hero value sum, no horizontal overflow at 375 and 1280
 {
-  const paths = ["/", "/tools/", "/guides/", "/about/", "/privacy/", "/404.html", "/tools/late-invoice-email-generator/", "/tools/freelance-hourly-rate-calculator/", "/tools/invoice-due-date-calculator/", "/tools/freelance-tax-set-aside-calculator/", "/guides/late-invoice-email/", "/guides/freelance-hourly-rate/", "/guides/freelance-taxes-set-aside/", "/guides/net-30-payment-terms/", "/guides/unpaid-invoice-what-to-do/", "/guides/price-a-freelance-project/"];
+  const paths = ["/", "/templates/", "/tools/", "/guides/", "/about/", "/privacy/", "/404.html", "/tools/late-invoice-email-generator/", "/tools/freelance-hourly-rate-calculator/", "/tools/invoice-due-date-calculator/", "/tools/freelance-tax-set-aside-calculator/", "/guides/late-invoice-email/", "/guides/freelance-hourly-rate/", "/guides/freelance-taxes-set-aside/", "/guides/net-30-payment-terms/", "/guides/unpaid-invoice-what-to-do/", "/guides/price-a-freelance-project/"];
   for (const width of [1280, 375]) for (const pth of paths) {
     const pg = await open(pth, width);
     await pg.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 40)); } window.scrollTo(0, 0); });
@@ -201,16 +202,80 @@ for (const [p, n] of [["/guides/late-invoice-email/", "guide1-late-invoice-email
     eq("RD no horizontal overflow on " + pth + " @" + width, m.overflow, false);
     eq("RD product card images/prices/buttons ok on " + pth + " @" + width, m.badCards, 0);
     eq("RD no broken images on " + pth + " @" + width, m.broken, 0);
-    if (pth === "/") eq("RD home shows all 21 product cards @" + width, m.cards, 21);
+    if (pth === "/") eq("RD home shows 4 featured product cards @" + width, m.cards, 4);
+    if (pth === "/templates/") eq("RD templates page shows all 21 product cards @" + width, m.cards, 21);
     if (/^\/(tools|guides)\/[a-z]/.test(pth)) eq("RD product card present on " + pth + " @" + width, m.cards >= 1, true);
     await pg.close();
   }
   const pg = await open("/", 1280);
-  const v = await pg.evaluate(() => { const parts = [...document.querySelectorAll("[data-value-part]")].map((e) => e.getAttribute("data-value-part")); const sum = document.querySelector("[data-value-sum]"); return { parts: parts.length, sum: sum && sum.textContent, banner: !!document.querySelector(".seasonal"), old: !!document.querySelector("#planning-2027") }; });
-  eq("RD hero value breakdown lists 3 kits", v.parts, 3);
-  eq("RD hero value breakdown total is $72", v.sum, "$72");
+  const v = await pg.evaluate(() => { const el = document.querySelector("[data-value-sum]"); return { parts: el ? el.getAttribute("data-value-parts").split(" ").length : 0, sum: el && el.getAttribute("data-value-sum"), text: el && el.textContent, banner: !!document.querySelector(".seasonal"), old: !!document.querySelector("#planning-2027") }; });
+  eq("RD hero value line lists 3 kits", v.parts, 3);
+  eq("RD hero value line total is $72", v.sum + "|" + v.text, "72|The three kits are $72 bought separately");
   eq("RD seasonal banner present, old strip gone", v.banner && !v.old, true);
   await pg.close();
+}
+
+// Round 2 UI checks
+{
+  // Hero: H1 on one line at desktop; Buy button and price above the fold at 1280x900 and 375x812
+  for (const [w, h] of [[1280, 900], [375, 812]]) {
+    const p2 = await open("/", w); await p2.setViewport({ width: w, height: h });
+    const m = await p2.evaluate(() => { const h1 = document.querySelector(".hero h1"); const b = document.querySelector(".hero a.buy"); const lh = parseFloat(getComputedStyle(h1).lineHeight); return { lines: Math.round(h1.getBoundingClientRect().height / lh), btnBottom: b.getBoundingClientRect().bottom, vh: innerHeight, txt: b.textContent, refund: document.querySelector(".hero-trust").textContent }; });
+    if (w === 1280) eq("R2 hero H1 on one line @1280", m.lines, 1);
+    eq("R2 hero Buy button above the fold @" + w, m.btnBottom < m.vh, true);
+    eq("R2 hero button text @" + w, m.txt, "Get Paid System · $49");
+    eq("R2 hero trust line @" + w, m.refund, "Secure checkout on Gumroad30-day refund, no questions asked");
+    await p2.close();
+  }
+  // Self-hosted Inter actually loads
+  const pf = await open("/");
+  const font = await pf.evaluate(async () => { await document.fonts.ready; return { ok: document.fonts.check("700 16px Inter"), loaded: [...document.fonts].filter((f) => f.family.replace(/"/g, "") === "Inter" && f.status === "loaded").length, ff: getComputedStyle(document.body).fontFamily }; });
+  eq("R2 Inter font face loaded", font.loaded >= 1, true);
+  eq("R2 body uses Inter", font.ff.startsWith("Inter"), true);
+  // Whole card clickable: the point in the middle of a card description hits the card's stretched link
+  const hit = await pf.evaluate(() => { const c = document.querySelector("article.pcard .pcard-desc"); const r = c.getBoundingClientRect(); window.scrollTo(0, r.top + scrollY - 200); const r2 = c.getBoundingClientRect(); const el = document.elementFromPoint(r2.left + r2.width / 2, r2.top + r2.height / 2); return el && el.closest("a") && el.closest("a").className; });
+  eq("R2 whole card is clickable", hit, "stretch");
+  await pf.close();
+  // Theme: follows the system, toggle wins and is remembered in localStorage, no cookies
+  const pd = await open("/");
+  await pd.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "dark" }]);
+  const bgSys = await pd.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  eq("R2 dark mode follows the system", bgSys, "rgb(11, 18, 32)");
+  await pd.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
+  await pd.click(".theme-toggle");
+  const st = await pd.evaluate(() => ({ attr: document.documentElement.getAttribute("data-theme"), ls: localStorage.getItem("gpk-theme"), cookie: document.cookie, bg: getComputedStyle(document.body).backgroundColor, pressed: document.querySelector(".theme-toggle").getAttribute("aria-pressed") }));
+  eq("R2 toggle switches to dark and stores it", st.attr + "|" + st.ls + "|" + st.bg + "|" + st.pressed, "dark|dark|rgb(11, 18, 32)|true");
+  eq("R2 toggle sets no cookies", st.cookie, "");
+  await pd.goto(B + "/about/", { waitUntil: "networkidle0" });
+  eq("R2 theme remembered on the next page", await pd.evaluate(() => document.documentElement.getAttribute("data-theme") + "|" + getComputedStyle(document.body).backgroundColor), "dark|rgb(11, 18, 32)");
+  await pd.evaluate(() => localStorage.removeItem("gpk-theme"));
+  await pd.close();
+  // No orphan rows in product grids at 1280 (templates and home)
+  for (const pth of ["/", "/templates/"]) {
+    const pg7 = await open(pth, 1280);
+    const bad = await pg7.evaluate(() => [...document.querySelectorAll(".pgrid")].filter((g) => { const cols = getComputedStyle(g).gridTemplateColumns.split(" ").length; return g.children.length % cols !== 0; }).length);
+    eq("R2 no orphan grid rows on " + pth, bad, 0);
+    await pg7.close();
+  }
+  // Mobile: 44px tap targets in nav, footer, buttons; breadcrumb separator never alone on a line
+  const pm = await open("/guides/freelance-taxes-set-aside/", 375);
+  const small = await pm.evaluate(() => [...document.querySelectorAll("header a, header button, footer .fcol a, a.buy, a.btn, button")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height < 44; }).map((e) => e.textContent.trim().slice(0, 30)));
+  eq("R2 tap targets at least 44px @375", small.join(", "), "");
+  const crumbs = await pm.evaluate(() => [...document.querySelectorAll(".crumbs li")].map((li) => { const t = li.firstElementChild.getBoundingClientRect(); const s = getComputedStyle(li, "::before").content; return { sep: s !== "none", top: t.top, liTop: li.getBoundingClientRect().top }; }));
+  eq("R2 breadcrumb separators sit on the same line as their link @375", crumbs.every((c) => !c.sep || Math.abs(c.top - c.liTop) < 14), true);
+  await pm.close();
+  // Late invoice tool shows a worked result on load
+  const pl = await open("/tools/late-invoice-email-generator/");
+  eq("R2 late invoice tool pre-filled result", await pl.evaluate(() => !document.getElementById("le-out").hidden && document.getElementById("le-status").innerText), "3 days overdue. Stage: First overdue");
+  const al = await pl.evaluate(() => { const ins = [...document.querySelectorAll("#le-form .grid.two > div > input, #le-form .grid.two > div > div.inline")]; const tops = ins.slice(0, 6).map((e) => Math.round(e.getBoundingClientRect().top)); return [tops[0] === tops[1], tops[2] === tops[3], tops[4] === tops[5]].every(Boolean); });
+  eq("R2 late invoice inputs aligned in each row", al, true);
+  await pl.close();
+  // Tool and guide pages: two related cards (matching Gumroad template + free emails)
+  for (const pth of ["/tools/freelance-hourly-rate-calculator/", "/guides/net-30-payment-terms/"]) {
+    const pr = await open(pth);
+    eq("R2 related box on " + pth, await pr.evaluate(() => { const r = document.querySelector(".related"); return !!r && !!r.querySelector("article.pcard a.buy[href*='getpaidkitco.gumroad.com']") && /free emails \(PDF\)/.test(r.querySelector(".freecard a.btn").textContent); }), true);
+    await pr.close();
+  }
 }
 
 await browser.close(); server.close();
