@@ -7,6 +7,12 @@ import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const BASE = "", ORIGIN = "https://getpaidkitco.com";
 const DATA = JSON.parse(fs.readFileSync(ROOT + "data/products.json", "utf8"));
+// product key -> its own page path, read from the content meta blocks (the same source build.mjs pages come from)
+const PRODUCT_PAGE = Object.fromEntries(fs.readdirSync(ROOT + "site-src/content").filter((n) => n.endsWith(".html")).map((n) => {
+  const meta = /<!--meta\s*([\s\S]*?)-->/.exec(fs.readFileSync(ROOT + "site-src/content/" + n, "utf8"));
+  const m = meta ? JSON.parse(meta[1]) : {};
+  return m.kind === "product" && m.product ? [m.product, m.path] : null;
+}).filter(Boolean));
 const fails = [], warns = [], info = [];
 const fail = (f, m) => fails.push(f + ": " + m), warn = (f, m) => warns.push(f + ": " + m);
 const strip = (s) => s.replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ")
@@ -202,6 +208,7 @@ for (const f of pages) {
   // assets referenced by src/href (css, js, icons)
   for (const m of html.matchAll(/(?:src|href)="(\/[^"#?\/][^"#?]*\.(?:css|js|png|ico))"/g)) if (!exists(m[1].slice(BASE.length + 1))) fail(f, "missing asset " + m[1]);
   // JSON-LD
+  let productNodesOnPage = 0;
   for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
     ldCount++;
     let ld; try { ld = JSON.parse(m[1]); } catch (e) { fail(f, "JSON-LD does not parse: " + e.message); continue; }
@@ -218,37 +225,17 @@ for (const f of pages) {
     for (const n of g) {
       if (n.aggregateRating || n.review) fail(f, "ratings or reviews in schema");
       if (n["@type"] === "ItemList") {
-        const seen = new Set();
+        // List pages carry no Product markup (Google: list/category pages are not eligible for merchant listings or product
+        // snippets; Search Console flagged the Dec 13 ListItem Products on /tools/). Entries are name + an on-site URL only.
         for (const x of n.itemListElement || []) {
-          if (!x.item) { if (x.offers || !x.name || !/^https:\/\/getpaidkitco\.gumroad\.com\/l\/[a-z0-9-]+$/.test(x.url || "")) fail(f, "plain ItemList entries need a name and a Gumroad product URL only"); continue; }
-          // Product entries (home page): every Product needs a valid Offer and the required descriptive fields, all matching products.json and the visible cards.
-          const it = x.item, label = "ItemList Product " + (it.name || "?");
-          if (it["@type"] !== "Product") { fail(f, label + ": ListItem.item is not a Product"); continue; }
-          const key = Object.keys(DATA.products).find((k) => DATA.products[k].name === it.name);
-          if (!key) { fail(f, label + ": name does not match a products.json product"); continue; }
-          seen.add(key);
-          const pr = DATA.products[key];
-          for (const fld of ["name", "description", "image", "sku", "url"]) if (!it[fld] || typeof it[fld] !== "string") fail(f, label + ": missing " + fld);
-          if (!it.brand || it.brand.name !== "Get Paid Kit") fail(f, label + ": brand is not Get Paid Kit");
-          if (!/^https:\/\/getpaidkitco\.com\//.test(it.image || "")) fail(f, label + ": image is not an absolute site URL");
-          else if (!fs.existsSync(ROOT + it.image.replace("https://getpaidkitco.com/", ""))) fail(f, label + ": image file missing " + it.image);
-          if (it.aggregateRating || it.review) fail(f, label + ": ratings or reviews in product schema");
-          const o = it.offers;
-          if (!o || Array.isArray(o) || o["@type"] !== "Offer") { fail(f, label + ": missing a single Offer"); continue; }
-          if (!(Number(o.price) > 0) || Number(o.price) !== pr.price) fail(f, label + ": offer price " + o.price + " is not the products.json price " + pr.price);
-          if (o.priceCurrency !== "USD") fail(f, label + ": offer priceCurrency is not USD");
-          if (!/^https:\/\/schema\.org\/InStock$/.test(o.availability || "")) fail(f, label + ": offer availability is not InStock");
-          if (!/^https:\/\/schema\.org\/NewCondition$/.test(o.itemCondition || "")) fail(f, label + ": offer itemCondition is not NewCondition");
-          if (o.url !== "https://getpaidkitco.gumroad.com/l/" + pr.gumroad) fail(f, label + ": offer url is not the product's Gumroad buy URL");
-          if (o.priceSpecification || o.priceValidUntil === "") fail(f, label + ": unexpected price specification");
-          const pre = ORIGIN + urlPath + "#"; const anchor = (it.url || "").startsWith(pre) ? [null, it.url.slice(pre.length)] : null;
-          // Our 30-day guarantee: Gumroad offers only
-          const rp = o.hasMerchantReturnPolicy;
-          if (!rp || rp["@type"] !== "MerchantReturnPolicy" || rp.merchantReturnDays !== 30 || rp.applicableCountry !== "US" || rp.returnPolicyCategory !== "https://schema.org/MerchantReturnFiniteReturnWindow" || rp.refundType !== "https://schema.org/FullRefund" || rp.returnFees !== "https://schema.org/FreeReturn") fail(f, label + ": missing or wrong MerchantReturnPolicy");
-          if (!anchor || !html.includes('id="' + anchor[1] + '"')) fail(f, label + ": url does not point at a visible anchor on the page");
-          productSchemaCount++;
+          if (x.item || x.offers || x["@type"] !== "ListItem") { fail(f, "ItemList entries must be plain ListItems (no Product, no offers)"); continue; }
+          const key = Object.keys(DATA.products).find((k) => DATA.products[k].name === x.name);
+          if (!key) { fail(f, "ItemList entry name does not match products.json: " + x.name); continue; }
+          const pp = PRODUCT_PAGE[key], want = ORIGIN + (pp || "/templates/#card-" + key);
+          if (x.url !== want) fail(f, "ItemList entry " + key + " url must be " + want + " (on-site product page or its /templates/ card)");
+          else if (pp && !fs.existsSync(ROOT + pp.slice(1) + "index.html")) fail(f, "ItemList entry " + key + " product page missing");
+          else if (!pp && !fs.readFileSync(ROOT + "templates/index.html", "utf8").includes('id="card-' + key + '"')) fail(f, "ItemList entry " + key + " anchor card-" + key + " missing on /templates/");
         }
-        if ([...n.itemListElement].some((x) => x.item) && seen.size !== Object.keys(DATA.products).length) fail(f, "ItemList has Product entries for " + seen.size + " products, expected " + Object.keys(DATA.products).length);
       }
       // Round 3: a single Product with a Gumroad Offer is allowed on its own product page (templates/<slug>/), and is checked in full.
       const isProductPage = /^templates\/[a-z0-9-]+\/index\.html$/.test(f);
@@ -267,10 +254,22 @@ for (const f of pages) {
           const rp = o.hasMerchantReturnPolicy;
           if (!rp || rp["@type"] !== "MerchantReturnPolicy" || rp.merchantReturnDays !== 30 || rp.applicableCountry !== "US" || rp.refundType !== "https://schema.org/FullRefund" || rp.returnFees !== "https://schema.org/FreeReturn") fail(f, lbl + ": missing or wrong MerchantReturnPolicy");
           if (n.aggregateRating || n.review) fail(f, lbl + ": ratings or reviews");
+          // Google merchant listing required fields (developers.google.com/search/docs/appearance/structured-data/merchant-listing)
+          if (!n.name || !imgs.length || !/^https:\/\/getpaidkitco\.com\//.test(String(imgs[0]))) fail(f, lbl + ": Google requires name and an absolute image");
+          if (Array.isArray(n.offers) || !(Number(o.price) > 0) || !/^\d+\.\d\d$/.test(String(o.price))) fail(f, lbl + ": Google merchant listings need one Offer with a price > 0");
+          if (!rp || !rp.applicableCountry || rp.returnPolicyCategory !== "https://schema.org/MerchantReturnFiniteReturnWindow" || !(rp.merchantReturnDays > 0)) fail(f, lbl + ": return policy lacks Google's required applicableCountry, returnPolicyCategory or merchantReturnDays");
+          if (rp && rp.returnMethod) fail(f, lbl + ": returnMethod must stay out (no schema.org value is true for a refund by email)");
+          const sd = o.shippingDetails, sdt = sd && sd.deliveryTime;
+          if (!sd || sd["@type"] !== "OfferShippingDetails" || !sd.shippingRate || sd.shippingRate.value !== "0" || sd.shippingRate.currency !== "USD" || !sd.shippingDestination || sd.shippingDestination.addressCountry !== "US"
+            || !sdt || ["handlingTime", "transitTime"].some((t) => !sdt[t] || sdt[t].minValue !== 0 || sdt[t].maxValue !== 0 || sdt[t].unitCode !== "DAY")) fail(f, lbl + ": shippingDetails must be free, US, 0-day handling and transit (instant download)");
+          if (!html.includes('data-price="' + key + '">$' + pr.price + "<")) fail(f, lbl + ": schema price is not the visible price");
+          productNodesOnPage++;
           productSchemaCount++;
         }
-      } else if (n.offers && !(n["@type"] === "WebApplication" && n.offers.price === "0")) fail(f, "offers on a " + n["@type"] + " node (only the free WebApplication offer is allowed)");
+      } else if (n["@type"] === "Product") fail(f, "Product markup outside a single product page");
+      else if (n.offers && !(n["@type"] === "WebApplication" && n.offers.price === "0")) fail(f, "offers on a " + n["@type"] + " node (only the free WebApplication offer is allowed)");
     }
+    if (/^templates\/[a-z0-9-]+\/index\.html$/.test(f) && productNodesOnPage !== 1) fail(f, "product page needs exactly one Product node, found " + productNodesOnPage);
     if (section === "tool" && f !== "tools/index.html" && !types.includes("WebApplication")) fail(f, "missing WebApplication schema");
     if (section === "guide" && f !== "guides/index.html" && !types.includes("Article")) fail(f, "missing Article schema");
     if (!isHome && !noindex && !types.includes("BreadcrumbList")) fail(f, "missing BreadcrumbList");
@@ -587,6 +586,52 @@ for (const f of ["tools/late-invoice-email-generator/index.html", "tools/freelan
     for (const id of ["cmp-rates", "cmp-invoices", "cmp-goals"]) if (!cmp.includes('id="' + id + '"')) fail("templates/index.html", "comparison group missing: " + id);
   }
   info.push("round 3 checks: " + Object.keys(R3).length + " product pages, " + shots + " see-inside screenshots, " + OVERLAP.length + " overlapping products");
+}
+
+// 4b. Structured data sweep over EVERY built page (not just changed ones), so the Search Console Merchant listing /
+// Product snippet errors cannot come back. Rules from Google's merchant-listing and product-snippet docs:
+// Product only on single-product pages (templates/<slug>/), each with name, image, one Offer (price > 0, USD, InStock, url),
+// free instant-delivery shippingDetails and our 30-day MerchantReturnPolicy; list pages carry plain on-site ItemLists only;
+// never review or aggregateRating.
+{
+  const all = [], sd = { pages: 0, products: 0, lists: 0 };
+  const walk = (d) => { for (const e of fs.readdirSync(ROOT + d, { withFileTypes: true })) { const rel = d + e.name; if (e.isDirectory()) { if (![".git", "pins", "site-src", "node_modules"].includes(e.name)) walk(rel + "/"); } else if (e.name.endsWith(".html")) all.push(rel); } };
+  walk("");
+  const isProductPage = (f) => /^templates\/[a-z0-9-]+\/index\.html$/.test(f);
+  for (const f of all) {
+    const html = fs.readFileSync(ROOT + f, "utf8");
+    let nodes = [];
+    for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) { try { const j = JSON.parse(m[1]); nodes = nodes.concat(j["@graph"] || [j]); } catch (e) { fail(f, "structured data: JSON-LD does not parse"); } }
+    if (!nodes.length) continue;
+    sd.pages++;
+    const deep = JSON.stringify(nodes);
+    if (/"(aggregateRating|review)"\s*:/.test(deep)) fail(f, "structured data: review or aggregateRating present (never allowed)");
+    const prods = nodes.filter((n) => n["@type"] === "Product");
+    if (/"@type":"Product"/.test(deep.replace(/\s/g, "")) && !prods.length) fail(f, "structured data: nested Product outside a product page");
+    if (prods.length && !isProductPage(f)) fail(f, "structured data: Product on a non-product page");
+    if (isProductPage(f) && prods.length !== 1) fail(f, "structured data: product page needs exactly one Product, found " + prods.length);
+    for (const p of prods) {
+      sd.products++;
+      const o = p.offers || {}, rp = o.hasMerchantReturnPolicy || {}, s = o.shippingDetails || {}, dt = s.deliveryTime || {};
+      const img = [].concat(p.image || []);
+      const key = Object.keys(DATA.products).find((k) => DATA.products[k].name === p.name);
+      const errs = [];
+      if (!p.name || !key) errs.push("name");
+      if (!img.length || img.some((u) => !String(u).startsWith(ORIGIN + "/"))) errs.push("image");
+      if (!p.description || !p.sku || !p.brand) errs.push("description/sku/brand");
+      if (Array.isArray(p.offers) || o["@type"] !== "Offer" || !(Number(o.price) > 0) || (key && Number(o.price) !== DATA.products[key].price) || o.priceCurrency !== "USD" || o.availability !== "https://schema.org/InStock" || !/^https:\/\//.test(o.url || "")) errs.push("offers");
+      if (rp["@type"] !== "MerchantReturnPolicy" || rp.applicableCountry !== "US" || rp.returnPolicyCategory !== "https://schema.org/MerchantReturnFiniteReturnWindow" || rp.merchantReturnDays !== 30 || rp.returnFees !== "https://schema.org/FreeReturn" || rp.returnMethod) errs.push("hasMerchantReturnPolicy");
+      if (s["@type"] !== "OfferShippingDetails" || !s.shippingRate || s.shippingRate.value !== "0" || s.shippingRate.currency !== "USD" || !s.shippingDestination || s.shippingDestination.addressCountry !== "US" || ["handlingTime", "transitTime"].some((t) => !dt[t] || dt[t].maxValue !== 0 || dt[t].unitCode !== "DAY")) errs.push("shippingDetails");
+      if (errs.length) fail(f, "structured data: Product " + (p.name || "?") + " invalid for merchant listings: " + errs.join(", "));
+    }
+    for (const n of nodes.filter((x) => x["@type"] === "ItemList")) {
+      sd.lists++;
+      for (const x of n.itemListElement || []) if (x.item || x.offers || !x.name || !String(x.url || "").startsWith(ORIGIN + "/")) fail(f, "structured data: ItemList entry " + (x.name || "?") + " must be a plain ListItem with an on-site url");
+    }
+    for (const n of nodes) if (n.offers && n["@type"] !== "Product" && !(n["@type"] === "WebApplication" && n.offers.price === "0")) fail(f, "structured data: offers on a " + n["@type"]);
+  }
+  if (sd.products !== Object.keys(PRODUCT_PAGE).length) fail("structured data", "expected " + Object.keys(PRODUCT_PAGE).length + " Product nodes site-wide (one per product page), found " + sd.products);
+  info.push("structured data sweep: " + sd.pages + " pages with JSON-LD, " + sd.products + " Product nodes (product pages only), " + sd.lists + " ItemLists");
 }
 
 // 5. Tool acceptance tests
