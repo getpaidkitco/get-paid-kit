@@ -321,37 +321,26 @@ function orgNode(full) {
   }
   return o;
 }
-// Home page product list. Search Console reported the earlier Product markup (no image, no description) as invalid.
-// Google's merchant listing guidelines say only pages where a shopper can buy are eligible, and product rich results
-// only support pages focused on one product, so this list page is not eligible for either. The markup is kept complete
-// and accurate anyway: each ListItem carries a Product with a valid Offer built only from products.json and the card copy.
-const PLAIN = (h) => String(h).replace(/&amp;/g, "&").replace(/&rsquo;/g, "\u2019");
+// Product markup lives only on the single-product pages (/templates/<slug>/). Google's merchant listing and product
+// snippet docs say list and category pages are not eligible and recommend marking up product pages instead. Search Console
+// flagged 10 invalid Merchant listing items on /tools/ from the Dec 13 build, which put a Product (no image, no return or
+// shipping info) in every ListItem. List pages now carry a plain ItemList whose entries point at on-site pages only.
 // Our own 30-day guarantee, honored by email (Ops confirmed it is set on every Gumroad product, 2026-12-14). Only on offers whose URL is Gumroad.
 // returnMethod is left out on purpose: schema.org has no "by email" value, and ReturnByMail would be untrue for a digital download.
 export const RETURN_POLICY = { "@type": "MerchantReturnPolicy", applicableCountry: "US", returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
   merchantReturnDays: 30, refundType: "https://schema.org/FullRefund", returnFees: "https://schema.org/FreeReturn", merchantReturnLink: abs("/#faq") };
-export function homeProductList(listPath) {
-  listPath = listPath || "/templates/";
-  const keys = Object.keys(P);
-  return { "@type": "ItemList", name: "Get Paid Kit templates", numberOfItems: keys.length, itemListElement: keys.map((k, i) => {
-    const p = P[k];
-    return { "@type": "ListItem", position: i + 1, item: {
-      "@type": "Product",
-      "@id": abs("/#product-" + k),
-      name: p.name,
-      description: PLAIN(SHORT[k] || p.name) + " Excel (.xlsx) template from Get Paid Kit. Instant download, one-time price.",
-      image: abs("/assets/img/products/" + k + "-800.webp"),
-      sku: p.gumroad || p.etsyId,
-      productID: p.etsyId,
-      brand: { "@type": "Brand", name: "Get Paid Kit" },
-      url: abs(listPath + "#card-" + k),
-      offers: { "@type": "Offer", price: p.price.toFixed(2), priceCurrency: DATA.currency || "USD", availability: "https://schema.org/InStock", itemCondition: "https://schema.org/NewCondition",
-        url: "https://getpaidkitco.gumroad.com/l/" + p.gumroad, seller: { "@id": ORG_ID }, hasMerchantReturnPolicy: RETURN_POLICY }
-    } };
-  }) };
+// Instant digital download: no shipping cost and no handling or transit time.
+export const SHIPPING_DETAILS = { "@type": "OfferShippingDetails", shippingRate: { "@type": "MonetaryAmount", value: "0", currency: "USD" },
+  shippingDestination: { "@type": "DefinedRegion", addressCountry: "US" },
+  deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 0, unitCode: "DAY" },
+    transitTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 0, unitCode: "DAY" } } };
+// On-site URL for a product: its own page when it has one, else its card on /templates/.
+export const productHref = (k) => abs(PRODUCT_PAGE[k] || "/templates/#card-" + k);
+export function homeProductList() {
+  return itemListNode(Object.keys(P));
 }
 export function itemListNode(keys) {
-  return { "@type": "ItemList", name: "Get Paid Kit templates", itemListElement: keys.map((k, i) => ({ "@type": "ListItem", position: i + 1, name: P[k].name, url: "https://getpaidkitco.gumroad.com/l/" + P[k].gumroad })) };
+  return { "@type": "ItemList", name: "Get Paid Kit templates", numberOfItems: keys.length, itemListElement: keys.map((k, i) => ({ "@type": "ListItem", position: i + 1, name: P[k].name, url: productHref(k) })) };
 }
 function crumbsOf(page) { return [["Home", "/"]].concat(page.crumbs || []).concat([[page.crumb || page.h1, page.path]]); }
 function jsonld(page) {
@@ -368,7 +357,7 @@ function jsonld(page) {
     g.push({ "@type": "Product", "@id": canon + "#product", name: p.name, description: page.desc, image: [abs("/assets/img/products/" + k + "-800.webp")].concat(insideList(page).map((s) => abs(s.src1600))),
       sku: p.gumroad, productID: p.etsyId, brand: { "@type": "Brand", name: "Get Paid Kit" }, url: canon,
       offers: { "@type": "Offer", price: p.price.toFixed(2), priceCurrency: DATA.currency || "USD", availability: "https://schema.org/InStock", itemCondition: "https://schema.org/NewCondition",
-        url: "https://getpaidkitco.gumroad.com/l/" + p.gumroad, seller: { "@id": ORG_ID }, hasMerchantReturnPolicy: RETURN_POLICY } });
+        url: "https://getpaidkitco.gumroad.com/l/" + p.gumroad, seller: { "@id": ORG_ID }, shippingDetails: SHIPPING_DETAILS, hasMerchantReturnPolicy: RETURN_POLICY } });
   }
   else if (page.kind === "page") g.push({ "@type": "WebPage", name: page.h1, url: canon, description: page.desc });
   if (page.kind === "about") g[0] = orgNode(true);
