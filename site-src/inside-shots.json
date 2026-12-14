@@ -1,0 +1,51 @@
+{
+ "get-paid-system": {
+  "dashboard": {
+   "w": 800,
+   "h": 586,
+   "src": "v3/get-paid-system/Get-Paid-System/00-Freelance-Money-Dashboard-EXAMPLE.xlsx"
+  },
+  "invoices": {
+   "w": 800,
+   "h": 413,
+   "src": "v3/get-paid-system/Get-Paid-System/00-Freelance-Money-Dashboard-EXAMPLE.xlsx"
+  },
+  "playbook": {
+   "w": 800,
+   "h": 635,
+   "src": "v3/get-paid-system/Get-Paid-System/00-Get-Paid-Playbook-EXAMPLE.docx"
+  },
+  "follow-up-emails": {
+   "w": 800,
+   "h": 678,
+   "src": "v3/get-paid-system/Get-Paid-System/1-Invoice-Follow-Up-Kit/02-Email-Templates-EXAMPLE.docx"
+  },
+  "contract-sow": {
+   "w": 800,
+   "h": 703,
+   "src": "v3/get-paid-system/Get-Paid-System/00-Client-Contract-and-SOW-EXAMPLE.docx"
+  }
+ },
+ "pace-tracker-2027": {
+  "income-goal": {
+   "w": 800,
+   "h": 387,
+   "src": "v5-expansion/2027-income-goal-planner/01-2027-Income-Goal-Planner.xlsx"
+  },
+  "charts": {
+   "w": 800,
+   "h": 223,
+   "src": "v5-expansion/2027-income-goal-planner/01-2027-Income-Goal-Planner.xlsx"
+  },
+  "weekly-pace": {
+   "w": 800,
+   "h": 355,
+   "src": "v5-expansion/2027-income-goal-planner/01-2027-Income-Goal-Planner.xlsx"
+  },
+  "income-bookings": {
+   "w": 800,
+   "h": 506,
+   "src": "v5-expansion/2027-income-goal-planner/01-2027-Income-Goal-Planner.xlsx"
+  }
+ }
+}

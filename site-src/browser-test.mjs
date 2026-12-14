@@ -183,7 +183,7 @@ for (const [p, n] of [["/guides/late-invoice-email/", "guide1-late-invoice-email
 
 // Redesign: header on every page, product cards with loaded images, prices and Buy buttons, hero value sum, no horizontal overflow at 375 and 1280
 {
-  const paths = ["/", "/templates/", "/tools/", "/guides/", "/about/", "/privacy/", "/404.html", "/tools/late-invoice-email-generator/", "/tools/freelance-hourly-rate-calculator/", "/tools/invoice-due-date-calculator/", "/tools/freelance-tax-set-aside-calculator/", "/guides/late-invoice-email/", "/guides/freelance-hourly-rate/", "/guides/freelance-taxes-set-aside/", "/guides/net-30-payment-terms/", "/guides/unpaid-invoice-what-to-do/", "/guides/price-a-freelance-project/"];
+  const paths = ["/", "/templates/", "/templates/get-paid-system/", "/templates/2027-weekly-income-pace-tracker/", "/tools/", "/guides/", "/about/", "/privacy/", "/404.html", "/tools/late-invoice-email-generator/", "/tools/freelance-hourly-rate-calculator/", "/tools/invoice-due-date-calculator/", "/tools/freelance-tax-set-aside-calculator/", "/guides/late-invoice-email/", "/guides/freelance-hourly-rate/", "/guides/freelance-taxes-set-aside/", "/guides/net-30-payment-terms/", "/guides/unpaid-invoice-what-to-do/", "/guides/price-a-freelance-project/"];
   for (const width of [1280, 375]) for (const pth of paths) {
     const pg = await open(pth, width);
     await pg.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 40)); } window.scrollTo(0, 0); });
@@ -276,6 +276,53 @@ for (const [p, n] of [["/guides/late-invoice-email/", "guide1-late-invoice-email
     eq("R2 related box on " + pth, await pr.evaluate(() => { const r = document.querySelector(".related"); return !!r && !!r.querySelector("article.pcard a.buy[href*='getpaidkitco.gumroad.com']") && /free emails \(PDF\)/.test(r.querySelector(".freecard a.btn").textContent); }), true);
     await pr.close();
   }
+}
+
+// Round 3: product pages, card links, "Choose this if" lines and the comparison section
+{
+  const PPAGES = [["/templates/get-paid-system/", "get-paid-system", 5], ["/templates/2027-weekly-income-pace-tracker/", "pace-tracker-2027", 4]];
+  for (const [pth, key, nShots] of PPAGES) {
+    for (const [w, h] of [[1280, 900], [375, 812]]) {
+      const pp = await open(pth, w); await pp.setViewport({ width: w, height: h });
+      const m = await pp.evaluate(() => { const b = [...document.querySelectorAll("main a.buy")]; return { buys: b.length, btnBottom: b[0] && b[0].getBoundingClientRect().bottom, vh: innerHeight, txt: b[0] && b[0].textContent, label: b[0] && b[0].getAttribute("aria-label"), href: b[0] && b[0].href, overflow: document.documentElement.scrollWidth > innerWidth + 1, h1: document.querySelectorAll("h1").length, crumbs: [...document.querySelectorAll(".crumbs li")].map((l) => l.textContent.trim()).join(" > ") }; });
+      eq("R3 one buy button on " + pth + " @" + w, m.buys, 1);
+      eq("R3 buy button above the fold on " + pth + " @" + w, m.btnBottom < m.vh, true);
+      eq("R3 buy button goes to Gumroad on " + pth + " @" + w, m.href, "https://getpaidkitco.gumroad.com/l/");
+      eq("R3 buy button label names the product on " + pth + " @" + w, /^Buy .+ for \$\d+ on Gumroad$/.test(m.label || ""), true);
+      eq("R3 no horizontal overflow on " + pth + " @" + w, m.overflow, false);
+      eq("R3 breadcrumb on " + pth + " @" + w, m.crumbs.startsWith("Home > Templates > "), true);
+      // Scroll through so every lazy see-inside image loads, then check each one rendered
+      await pp.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 400) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); } });
+      await pp.waitForNetworkIdle({ idleTime: 300 }).catch(() => {});
+      await pp.evaluate(() => Promise.all([...document.querySelectorAll(".inside img")].map((i) => { i.loading = "eager"; return i.decode().catch(() => {}); })));
+      const shots = await pp.evaluate(() => [...document.querySelectorAll(".inside img")].map((i) => ({ ok: i.complete && i.naturalWidth > 0 && /-(800|1600)\.webp$/.test(i.currentSrc), alt: i.alt.length, nw: i.naturalWidth, src: i.currentSrc.split("/").pop() })));
+      eq("R3 " + pth + " has the see-inside screenshots @" + w, shots.length, nShots);
+      eq("R3 every see-inside screenshot loaded with alt text on " + pth + " @" + w, shots.every((s) => s.ok && s.alt >= 60), true);
+      eq("R3 FAQ accordion on " + pth + " @" + w, await pp.evaluate(() => document.querySelectorAll(".faq details").length >= 3), true);
+      if (w === 375) {
+        const small = await pp.evaluate(() => [...document.querySelectorAll("main a.buy, .crumbs a")].filter((e) => e.getBoundingClientRect().height < 44 && e.closest(".crumbs") === null).length);
+        eq("R3 buy button tap target @375 on " + pth, small, 0);
+      }
+      await pp.close();
+    }
+  }
+  // Cards on /templates/ link their name to the product page; the buy button still goes to Gumroad
+  const pt = await open("/templates/", 1280);
+  const links = await pt.evaluate(() => ["get-paid-system", "pace-tracker-2027"].map((k) => { const c = document.querySelector('article[data-card="' + k + '"]'); return c.querySelector("a.stretch").getAttribute("href") + "|" + /gumroad/.test(c.querySelector("a.buy").href); }));
+  eq("R3 templates cards link to product pages", links.join(","), "/templates/get-paid-system/|true,/templates/2027-weekly-income-pace-tracker/|true");
+  const chooses = await pt.evaluate(() => document.querySelectorAll("article.pcard .pcard-choose").length);
+  eq("R3 'Choose this if' lines on the 9 overlapping cards plus Get Paid System", chooses, 10);
+  const cmp = await pt.evaluate(() => { const s = document.getElementById("compare"); return s ? [...s.querySelectorAll(".cmp")].map((g) => g.querySelectorAll(".cmp-item").length).join(",") : ""; });
+  eq("R3 comparison groups on /templates/ (rates, invoices, goals)", cmp, "2,4,3");
+  // Clicking the card (not the button) opens the product page
+  await pt.evaluate(() => document.querySelector('article[data-card="pace-tracker-2027"]').scrollIntoView({ block: "center" }));
+  const d = await pt.evaluate(() => { const r = document.querySelector('article[data-card="pace-tracker-2027"] .pcard-desc').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  await Promise.all([pt.waitForNavigation({ waitUntil: "networkidle0" }), pt.mouse.click(d[0], d[1])]);
+  eq("R3 card click opens the product page", pt.url(), "/templates/2027-weekly-income-pace-tracker/");
+  await pt.close();
+  const ph = await open("/", 1280);
+  eq("R3 home hero links to its Get Paid System page", await ph.evaluate(() => !!document.querySelector('.hero a[href="/templates/get-paid-system/"]')), true);
+  await ph.close();
 }
 
 await browser.close(); server.close();

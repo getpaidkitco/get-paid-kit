@@ -250,7 +250,26 @@ for (const f of pages) {
         }
         if ([...n.itemListElement].some((x) => x.item) && seen.size !== Object.keys(DATA.products).length) fail(f, "ItemList has Product entries for " + seen.size + " products, expected " + Object.keys(DATA.products).length);
       }
-      if (n.offers && !(n["@type"] === "WebApplication" && n.offers.price === "0")) fail(f, "offers on a " + n["@type"] + " node (only the free WebApplication offer is allowed)");
+      // Round 3: a single Product with a Gumroad Offer is allowed on its own product page (templates/<slug>/), and is checked in full.
+      const isProductPage = /^templates\/[a-z0-9-]+\/index\.html$/.test(f);
+      if (n["@type"] === "Product" && isProductPage) {
+        const key = Object.keys(DATA.products).find((k) => DATA.products[k].name === n.name), lbl = "product page Product";
+        if (!key) fail(f, lbl + ": name does not match products.json");
+        else {
+          const pr = DATA.products[key], o = n.offers || {};
+          if (n.url !== canon) fail(f, lbl + ": url is not the canonical URL");
+          if (!n.description || !n.sku || !n.brand || n.brand.name !== "Get Paid Kit") fail(f, lbl + ": missing description, sku or brand");
+          const imgs = [].concat(n.image || []);
+          if (imgs.length < 4) fail(f, lbl + ": needs the cover plus the see-inside images");
+          for (const im of imgs) if (!fs.existsSync(ROOT + String(im).replace(ORIGIN + "/", ""))) fail(f, lbl + ": image file missing " + im);
+          if (o["@type"] !== "Offer" || Number(o.price) !== pr.price || o.priceCurrency !== "USD" || o.url !== "https://getpaidkitco.gumroad.com/l/" + pr.gumroad) fail(f, lbl + ": Offer must be the products.json price and the Gumroad URL");
+          if (o.availability !== "https://schema.org/InStock" || o.itemCondition !== "https://schema.org/NewCondition") fail(f, lbl + ": Offer availability or condition wrong");
+          const rp = o.hasMerchantReturnPolicy;
+          if (!rp || rp["@type"] !== "MerchantReturnPolicy" || rp.merchantReturnDays !== 30 || rp.applicableCountry !== "US" || rp.refundType !== "https://schema.org/FullRefund" || rp.returnFees !== "https://schema.org/FreeReturn") fail(f, lbl + ": missing or wrong MerchantReturnPolicy");
+          if (n.aggregateRating || n.review) fail(f, lbl + ": ratings or reviews");
+          productSchemaCount++;
+        }
+      } else if (n.offers && !(n["@type"] === "WebApplication" && n.offers.price === "0")) fail(f, "offers on a " + n["@type"] + " node (only the free WebApplication offer is allowed)");
     }
     if (section === "tool" && f !== "tools/index.html" && !types.includes("WebApplication")) fail(f, "missing WebApplication schema");
     if (section === "guide" && f !== "guides/index.html" && !types.includes("Article")) fail(f, "missing Article schema");
@@ -499,6 +518,68 @@ for (const f of ["tools/late-invoice-email-generator/index.html", "tools/freelan
   const groups = robots.split(/\n(?=User-agent:)/).filter((g) => /User-agent:/.test(g));
   if (!groups.length || groups.some((g) => !/^Disallow: \/visits$/m.test(g))) fail("robots.txt", "every group must Disallow /visits");
   info.push("round 2 checks: " + all.length + " HTML pages");
+}
+
+// 7. Round 3 checks (2026-12-14): on-site product pages, "Choose this if" lines and the comparison section
+{
+  const R3 = { "get-paid-system": "templates/get-paid-system/index.html", "pace-tracker-2027": "templates/2027-weekly-income-pace-tracker/index.html" };
+  const OVERLAP = ["hourly-rate", "rate-calculator", "invoice-template", "invoice-tracker", "invoice-kit", "time-tracker", "income-goal", "pace-tracker-2027", "tax-planner-2027"];
+  const rd = (f) => (fs.existsSync(ROOT + f) ? fs.readFileSync(ROOT + f, "utf8") : "");
+  const tpl = rd("templates/index.html"), home = rd("index.html"), smap = rd("sitemap.xml");
+  let shots = 0;
+  for (const [k, f] of Object.entries(R3)) {
+    const html = rd(f), p = DATA.products[k], urlPath = "/" + f.replace(/index\.html$/, "");
+    if (!html) { fail(f, "product page missing"); continue; }
+    const main = (/<main[\s\S]*?<\/main>/.exec(html) || [""])[0];
+    // exactly one buy button, to this product's Gumroad page, showing the products.json price; its label names the product
+    const buys = [...main.matchAll(/<a class="buy[^"]*" href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
+    if (buys.length !== 1) fail(f, buys.length + " buy buttons in main (need exactly 1)");
+    else {
+      if (!decode(buys[0][1]).startsWith("https://getpaidkitco.gumroad.com/l/" + p.gumroad + "?")) fail(f, "buy button is not this product's Gumroad link");
+      if (!buys[0][2].includes('data-price="' + k + '">$' + p.price + "<")) fail(f, "buy button does not show the products.json price");
+      if (!buys[0][0].includes('aria-label="Buy ' + escName(p.name))) fail(f, "buy button label does not name the product");
+    }
+    if (/etsy\.com/.test(main)) fail(f, "product page links to Etsy in main (Gumroad only; Etsy stays in the footer)");
+    for (const need of ["Secure checkout on Gumroad", "30-day refund, no questions asked", "hello@getpaidkitco.com", "Choose this if", ".xlsx"]) if (!strip(main).includes(need)) fail(f, "product page is missing \"" + need + "\"");
+    if ((main.match(/Secure checkout on Gumroad/g) || []).length !== 1) fail(f, "\"Secure checkout on Gumroad\" should appear once");
+    for (const h of ["See inside", "What\u2019s inside", "Who it\u2019s for", "Formats, license and refund", "Questions"]) if (!new RegExp("<h2[^>]*>" + h.replace("\u2019", "(&rsquo;|\u2019)") + "</h2>").test(main)) fail(f, "product page is missing the section \"" + h + "\"");
+    // 3 to 5 see-inside screenshots from the real files: both sizes exist, real dimensions, descriptive alt
+    const ins = (/<div class="inside[^"]*">([\s\S]*?)<\/div>/.exec(main) || [, ""])[1];
+    const imgs = [...ins.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
+    if (imgs.length < 3 || imgs.length > 5) fail(f, imgs.length + " see-inside screenshots (need 3 to 5)");
+    for (const t of imgs) {
+      shots++;
+      const src = (/\ssrc="([^"]+)"/.exec(t) || [])[1] || "", alt = (/\salt="([^"]*)"/.exec(t) || [])[1] || "";
+      if (!src.startsWith("/assets/img/inside/" + k + "/")) fail(f, "see-inside image outside assets/img/inside/" + k + ": " + src);
+      for (const s of [src, src.replace("-800.webp", "-1600.webp")]) if (!exists(s.slice(1))) fail(f, "see-inside image file missing: " + s);
+      if (alt.length < 60) fail(f, "see-inside image alt too short: " + alt);
+      if (!/\swidth="\d+"/.test(t) || !/\sheight="\d+"/.test(t) || !/loading="lazy"/.test(t)) fail(f, "see-inside image needs width, height and lazy loading");
+    }
+    const lds = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])["@graph"] || []).flat();
+    const types = lds.map((n) => n["@type"]);
+    for (const t of ["Product", "BreadcrumbList", "FAQPage"]) if (!types.includes(t)) fail(f, "product page is missing " + t + " schema");
+    const bc = lds.find((n) => n["@type"] === "BreadcrumbList");
+    if (bc && (bc.itemListElement.length !== 3 || bc.itemListElement[1].item !== ORIGIN + "/templates/")) fail(f, "breadcrumb should be Home > Templates > product");
+    if (!smap.includes("<loc>" + ORIGIN + urlPath + "</loc>")) fail("sitemap.xml", "missing " + urlPath);
+    // linked from its /templates/ card (the stretched name link)
+    const card = (new RegExp('<article class="pcard[^"]*" data-card="' + k + '"[^>]*>([\\s\\S]*?)</article>').exec(tpl) || [, ""])[1];
+    if (!card.includes('<a class="stretch" href="' + urlPath + '"')) fail("templates/index.html", "card " + k + " does not link to its product page");
+    if (home.includes('data-card="' + k + '"')) { const hc = (new RegExp('<article class="pcard[^"]*" data-card="' + k + '"[^>]*>([\\s\\S]*?)</article>').exec(home) || [, ""])[1]; if (!hc.includes('href="' + urlPath + '"')) fail("index.html", "home card " + k + " does not link to its product page"); }
+  }
+  if (!home.includes('href="/templates/get-paid-system/"')) fail("index.html", "home hero does not link to the Get Paid System page");
+  // "Choose this if" on every overlapping card, and the comparison section on /templates/
+  for (const k of OVERLAP) {
+    const card = (new RegExp('<article class="pcard[^"]*" data-card="' + k + '"[^>]*>([\\s\\S]*?)</article>').exec(tpl) || [, ""])[1];
+    if (!card.includes('<p class="pcard-choose"><strong>Choose this if</strong>')) fail("templates/index.html", "card " + k + " has no \"Choose this if\" line");
+  }
+  const cmp = (/<section class="compare" id="compare"[\s\S]*?<\/section>/.exec(tpl) || [""])[0];
+  if (!cmp) fail("templates/index.html", "missing the \"Which one do I need?\" section");
+  else {
+    if (!tpl.includes('href="#compare"')) fail("templates/index.html", "no jump link to #compare");
+    for (const k of OVERLAP) if (!cmp.includes('data-price="' + k + '"')) fail("templates/index.html", "comparison is missing " + k);
+    for (const id of ["cmp-rates", "cmp-invoices", "cmp-goals"]) if (!cmp.includes('id="' + id + '"')) fail("templates/index.html", "comparison group missing: " + id);
+  }
+  info.push("round 3 checks: " + Object.keys(R3).length + " product pages, " + shots + " see-inside screenshots, " + OVERLAP.length + " overlapping products");
 }
 
 // 5. Tool acceptance tests

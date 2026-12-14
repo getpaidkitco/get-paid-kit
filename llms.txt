@@ -21,6 +21,8 @@ Templates are examples, not legal or financial advice. Tax content: Not tax advi
 
 ## Templates
 - [All templates](https://getpaidkitco.com/templates/): bundles, kits, single templates and 2027 planners.
+- [Get Paid System](https://getpaidkitco.com/templates/get-paid-system/): Three kits plus a money dashboard, client contract and 7-day setup plan: 45 Excel (.xlsx), Word (.docx) and PDF files for invoices, scope and proposals.
+- [2027 Weekly Income Pace Tracker](https://getpaidkitco.com/templates/2027-weekly-income-pace-tracker/): Set a 2027 income goal and check it every week: monthly targets, paid vs booked income, a 53-week pace tab and a forecast. One Excel (.xlsx) workbook.
 
 ## About
 - [About Get Paid Kit](https://getpaidkitco.com/about/): who we are, how the tools work, disclaimers.
